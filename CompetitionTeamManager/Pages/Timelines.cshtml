@@ -80,6 +80,10 @@
 <!-- Main Content Section -->
 <section class="section py-5">
     <div class="container">
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger mb-4">@TempData["ErrorMessage"]</div>
+        }
         <div class="card card-eurus shadow-sm p-4 p-md-5">
             <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom">
                 <h4 class="fw-bold mb-0" style="color: #24343b;">Active Schedules</h4>

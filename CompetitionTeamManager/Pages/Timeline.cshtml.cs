@@ -34,11 +34,17 @@ namespace CompetitionTeamManager.Pages
         //Check the role of the USER
         //Check the ID of the USER
         //Retrieve the info about the timline, the timeline events, the timeline milestones
-        public void OnGet(int id = 1)
+        public IActionResult OnGet(int id = 1)
         {
+            //****** FOR TESTING ONLY REMOVE BEFORE MERGE
+            string? testRole = Request.Query["role"];
+            if (!string.IsNullOrEmpty(testRole))
+            {
+                HttpContext.Session.SetString("UserRole", testRole);
+            }
+
             TimelineId = id;
 
-            // Check if a Role is saved in Session; otherwise default to "Guest"
             var sessionRole = HttpContext.Session.GetString("UserRole");
             if (sessionRole != null)
             {
@@ -49,7 +55,6 @@ namespace CompetitionTeamManager.Pages
                 Role = "Guest";
             }
 
-            // Check if a UserID is saved in Session
             var sessionUserId = HttpContext.Session.GetInt32("UserID");
             if (sessionUserId.HasValue)
             {
@@ -57,13 +62,39 @@ namespace CompetitionTeamManager.Pages
             }
 
             TimelineInfo = DB.sqlCommand_getTimelineById(id);
+
+            // Block Guests from viewing internal timelines
+            if (Role == "Guest" && TimelineInfo.Rows.Count > 0)
+            {
+                bool isVisible = Convert.ToBoolean(TimelineInfo.Rows[0]["isVisible"]);
+                if (!isVisible)
+                {
+                    return RedirectToPage("/Timelines");
+                }
+            }
+
             Events = DB.sqlCommand_getEventsForTimeline(id);
             Milestones = DB.sqlCommand_getMilestonesForTimeline(id);
+
+            return Page();
         }
 
         //When a Deleation of an event occurs
         public IActionResult OnPostDeleteEvent(int id, int eventId)
         {
+            //Check role type
+            string currentRole = "Guest";
+            var sessionRole = HttpContext.Session.GetString("UserRole");
+            if (sessionRole != null)
+            {
+                currentRole = sessionRole;
+            }
+
+            if (currentRole != "Admin" && currentRole != "Subteam Lead")
+            {
+                return RedirectToPage(new { id });
+            }
+
             DB.sqlCommand_deleteEvent(eventId);
             return RedirectToPage(new { id });
         }

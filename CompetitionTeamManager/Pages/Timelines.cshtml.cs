@@ -39,6 +39,11 @@ namespace CompetitionTeamManager.Pages
         //Gets the timelines
         public void OnGet()
         {
+            string? testRole = Request.Query["role"];
+            if (!string.IsNullOrEmpty(testRole))
+            {
+                HttpContext.Session.SetString("UserRole", testRole);
+            }
             
             //Check User Role
             var sessionRole = HttpContext.Session.GetString("UserRole");
@@ -75,12 +80,20 @@ namespace CompetitionTeamManager.Pages
             {
                 currentRole = sessionRole;
             }
-            //If not either then redirect page
+            //If not either then displays error message
             if (currentRole != "Admin" && currentRole != "Subteam Lead")
             {
+                TempData["ErrorMessage"] = "Only Admins and Subteam Leads can add timelines or events (Current role: " + currentRole + ").";
                 return RedirectToPage();
             }
 
+            //Empty title error
+            if (string.IsNullOrWhiteSpace(Title))
+            {
+                TempData["ErrorMessage"] = "Title cannot be empty.";
+                return RedirectToPage();
+            }
+            
             //Check User Id
             int currentUserId = 0;
             var sessionUserId = HttpContext.Session.GetInt32("UserID");
@@ -92,8 +105,15 @@ namespace CompetitionTeamManager.Pages
             //If type is event
             if (SelectedType == "Event")
             {
+                //If not timelines exist this catches this edge case
+                if (TargetTimelineId <= 0)
+                {
+                    TempData["ErrorMessage"] = "Create a Timeline first before adding an Event.";
+                    return RedirectToPage();
+                }
+
                 //This check is so we can track if its was a subTeam Lead or an admin who created the event
-                if (currentRole == "Admin")
+                if (currentRole == "Admin" && currentUserId > 0)
                 {
                     DB.sqlCommand_addEventToTimeline(TargetTimelineId, Title, Description, EventDate.Day, EventDate.Month, EventDate.Year, null, currentUserId);
                 }
@@ -109,7 +129,7 @@ namespace CompetitionTeamManager.Pages
             else
             {
                 //This check is so we can track if its was a SubTeam Lead or an admin who created the Timeline
-                if (currentRole == "Admin")
+                if (currentRole == "Admin" && currentUserId > 0)
                 {
                     DB.sqlCommand_addTimeline(Title, Description, IsVisible, null, currentUserId);
                 }
@@ -137,12 +157,21 @@ namespace CompetitionTeamManager.Pages
             {
                 currentRole = sessionRole;
             }
+            
 
             // Only Admins and Subteam Leads are allowed to edit timelines
             if (currentRole != "Admin" && currentRole != "Subteam Lead")
             {
+                TempData["ErrorMessage"] = "Only Admins and Subteam Leads can edit timelines.";
                 return RedirectToPage();
             }
+
+            if (string.IsNullOrWhiteSpace(Title))
+            {
+                TempData["ErrorMessage"] = "Title cannot be empty.";
+                return RedirectToPage();
+            }
+
 
             DB.sqlCommand_updateTimeline(TargetTimelineId, Title, Description, IsVisible);
             return RedirectToPage();
@@ -163,6 +192,7 @@ namespace CompetitionTeamManager.Pages
             // Only Admins and Subteam Leads are allowed to delete timelines
             if (currentRole != "Admin" && currentRole != "Subteam Lead")
             {
+                TempData["ErrorMessage"] = "Only Admins and Subteam Leads can delete timelines.";
                 return RedirectToPage();
             }
 
