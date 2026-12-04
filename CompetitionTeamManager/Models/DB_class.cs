@@ -4,9 +4,10 @@ using Microsoft.Data.SqlClient;
 
 namespace CompetitionTeamManager.Models
 {
-    public class DB_class 
+    public class DB_class
     {
         private readonly SqlConnection _conn;
+
         public DB_class()
         {
             string connectionString = "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
@@ -35,16 +36,11 @@ namespace CompetitionTeamManager.Models
                 //Create the SQL command & Attach it to your specific SQL connection
                 using SqlCommand sql_cmd = new SqlCommand(query, _conn);
 
-
                 // TODO: If your doing data retreival you may need to attach data to a parameter 
                 // sql_cmd.Parameters.AddWithValue("@Param", value);
 
-
-                // TODO: Executing your SQL Command
-                
                 // Command Query execution
                 // sql_cmd.ExecuteNonQuery();
-
 
                 // Data Retrieval Query Execution
                 using SqlDataReader reader = sql_cmd.ExecuteReader();

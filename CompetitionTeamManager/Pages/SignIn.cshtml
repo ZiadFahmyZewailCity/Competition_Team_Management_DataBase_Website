@@ -1,0 +1,106 @@
+﻿
+@page
+@model CompetitionTeamManager.Pages.SignInModel
+
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<style>
+    .signin-page {
+        background: #f4fafa;
+        min-height: 80vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 50px 15px;
+    }
+
+    .signin-card {
+        background: white;
+        width: 100%;
+        max-width: 420px;
+        padding: 40px;
+        border-radius: 15px;
+        border-top: 5px solid #25aebb;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+    }
+
+    .signin-card h2 {
+        color: #176d78;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .signin-card .form-label {
+        color: #176d78;
+        font-weight: 600;
+    }
+
+    .signin-card .form-control {
+        border: 1px solid #cde3e5;
+        border-radius: 8px;
+        padding: 12px;
+    }
+
+    .signin-card .form-control:focus {
+        border-color: #25aebb;
+        box-shadow: 0 0 0 0.2rem rgba(37,174,187,0.15);
+    }
+
+    .signin-btn {
+        background: #176d78;
+        color: white;
+        border: none;
+        border-radius: 25px;
+        padding: 12px;
+        font-weight: 600;
+        width: 100%;
+        margin-top: 15px;
+        transition: 0.3s;
+    }
+
+    .signin-btn:hover {
+        background: #125660;
+        color: white;
+    }
+</style>
+
+<div class="signin-page">
+
+    <div class="signin-card">
+
+        <h2>Sign In</h2>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">
+                @Model.ErrorMessage
+            </div>
+        }
+
+        <form method="post">
+
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input asp-for="Username" class="form-control"
+                       placeholder="Enter your username" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input asp-for="Password" type="password"
+                       class="form-control"
+                       placeholder="Enter your password" />
+            </div>
+
+            <button type="submit" class="signin-btn">
+                Sign In
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
