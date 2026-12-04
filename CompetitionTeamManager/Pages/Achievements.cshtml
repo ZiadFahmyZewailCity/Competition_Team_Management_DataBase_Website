@@ -1,0 +1,35 @@
+﻿@page
+@model CompetitionTeamManager.Pages.AchievementsModel
+@{
+    ViewData["Title"] = "Individual Achievements";
+}
+
+
+
+
+<div class="container mt-5 mb-5">
+    <h2 class="mb-4">Individual Achievements</h2>
+
+    @if (Model.Achievements.Rows.Count == 0)
+    {
+        <div class="alert alert-warning">No achievements found.</div>
+    }
+
+    @foreach (System.Data.DataRow row in Model.Achievements.Rows)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">@row["Title"]</h5>
+                <h6 class="card-subtitle mb-2 text-muted">
+                    @row["Category"] | @row["Rank"] | @Convert.ToDateTime(row["Achievement_date"]).ToString("yyyy-MM-dd")
+                </h6>
+                <p class="card-text">@row["Description"]</p>
+            </div>
+        </div>
+    }
+</div>
+
+
+
+
+

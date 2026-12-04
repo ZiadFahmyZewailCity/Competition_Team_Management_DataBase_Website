@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>@ViewData["Title"] - SoftLand</title>
+  <title>@ViewData["Title"] - EURUS</title>
   <meta name="description" content="">
   <meta name="keywords" content="">
 
@@ -24,8 +24,56 @@
   <link href="~/assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
   <link href="~/assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
 
-  <!-- Main CSS File -->
-  <link href="~/assets/css/main.css" rel="stylesheet">
+    <!-- Main CSS File -->
+    <link href="~/assets/css/main.css" rel="stylesheet">
+    <style>
+            :root {
+                --accent-color: #2bb3c0;
+            }
+
+            .hero-eurus {
+                background: linear-gradient(135deg, #2bb3c0, #1b8f9b);
+                color: #fff;
+            }
+
+                .hero-eurus h1, .hero-eurus p {
+                    color: #fff;
+                }
+
+            .card-eurus {
+                border: 0;
+                border-top: 4px solid #2bb3c0;
+            }
+
+            .btn-eurus {
+                background: #2bb3c0;
+                border-color: #2bb3c0;
+                color: #fff;
+            }
+
+                .btn-eurus:hover {
+                    background: #1b8f9b;
+                    border-color: #1b8f9b;
+                    color: #fff;
+                }
+
+            .footer.dark-background {
+                background-color: #2bb3c0;
+            }
+
+            @@media (min-width: 1200px) {
+                .header .navmenu a, .header .navmenu a:focus {
+                    color: #24343b;
+                }
+
+                    .header .navmenu a:hover, .header .navmenu li:hover > a {
+                        color: #ffffff;
+                    }
+            }
+    </style>
+
+    <!-- =======================================================
+    * Template Name: SoftLand
 
   <!-- =======================================================
   * Template Name: SoftLand
@@ -38,18 +86,21 @@
 
 <body class="starter-page-page">
 
-    <header id="header" class="header d-flex align-items-center fixed-top" style="background-color: #0b2341;">    <div class="container-fluid container-xl position-relative d-flex align-items-center justify-content-between">
-
-      <a href="index.html" class="logo d-flex align-items-center">
-        <!-- Uncomment the line below if you also wish to use an image logo -->
-        <!-- <img src="~/assets/img/logo.png" alt=""> -->
-        <h1 class="sitename">SoftLand</h1>
-      </a>
-
+    <header id="header" class="header d-flex align-items-center fixed-top" style="background-color: #2bb3c0; border-bottom: 3px solid #2bb3c0;">
+        <div class="container-fluid container-xl position-relative d-flex align-items-center justify-content-between">
+            <a asp-page="/Index" class="logo d-flex align-items-center">
+                <img src="~/assets/img/logo.jpeg"
+                     asp-append-version="true"
+                     alt="EURUS"
+                     style="max-height: 60px; width: auto;">
+            </a>
       <nav id="navmenu" class="navmenu">
-        <ul>
-            <li><a asp-page="/Index">Index</a></li>
-        </ul>
+                <ul>
+                    <li><a asp-page="/Index">Welcome</a></li>
+                    <li><a asp-page="/TeamHistory">Team History</a></li>
+                    <li><a asp-page="/Achievements">Achievements</a></li>
+                    <li><a asp-page="/SignIn">Sign In</a></li>
+                </ul>
         <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
       </nav>
 
@@ -62,8 +113,13 @@
 
   <footer id="footer" class="footer dark-background">
     <div class="container">
-      <h3 class="sitename">SoftLand</h3>
-      <p>Et aut eum quis fuga eos sunt ipsa nihil. Labore corporis magni eligendi fuga maxime saepe commodi placeat.</p>
+      
+
+            <h3 class="sitename">EURUS</h3>
+            <p>Zewail City</p>
+
+
+
       <div class="social-links d-flex justify-content-center">
         <a href=""><i class="bi bi-twitter-x"></i></a>
         <a href=""><i class="bi bi-facebook"></i></a>
@@ -73,7 +129,7 @@
       </div>
       <div class="container">
         <div class="copyright">
-          <span>Copyright</span> <strong class="px-1 sitename">SoftLand</strong> <span>All Rights Reserved</span>
+          <span>Copyright</span> <strong class="px-1 sitename">EURUS</strong> <span>All Rights Reserved</span>
         </div>
         <div class="credits">
           Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a> & <a href="https://foliopage.com">FolioPage</a>
