@@ -121,10 +121,12 @@
 <!-- Main Content Section -->
 <section class="section py-5">
     <div class="container">
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-danger mb-4">@TempData["ErrorMessage"]</div>
-        }
+        <div id="errorAlertContainer">
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger mb-4">@TempData["ErrorMessage"]</div>
+            }
+        </div>
 
         <div class="row g-4">
             <!-- LEFT: Chat Stream & Send Message Bar -->
@@ -204,14 +206,16 @@
                     </div>
 
                     <!-- Bottom Send Message Bar -->
-                    <form method="post" asp-page-handler="SendMessage" class="d-flex align-items-center gap-2">
+                    <form id="sendMessageForm" method="post" asp-page-handler="SendMessage" class="d-flex align-items-center gap-2">
                         <input type="hidden" name="id" value="@Model.PageId" />
                         <input asp-for="MessageContent"
+                               id="messageInput"
                                class="form-control rounded-pill px-4 py-2 bg-light"
                                placeholder="Send message......"
                                autocomplete="off"
                                required />
                         <button type="submit"
+                                id="sendMessageBtn"
                                 class="btn btn-eurus rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
                                 style="width: 42px; height: 42px;"
                                 title="Send Message">
@@ -290,11 +294,106 @@
 </div>
 
 <script>
-    // Auto-scroll chat box to the newest message on page load
+    // Helper: Replaces #chatContainer and #errorAlertContainer from fetched HTML without reloading
+    function updateChatFromHtml(htmlText) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlText, "text/html");
+
+        const newChatBox = doc.getElementById("chatContainer");
+        const currentChatBox = document.getElementById("chatContainer");
+        if (newChatBox && currentChatBox) {
+            currentChatBox.innerHTML = newChatBox.innerHTML;
+            currentChatBox.scrollTop = currentChatBox.scrollHeight;
+        }
+
+        const newAlert = doc.getElementById("errorAlertContainer");
+        const currentAlert = document.getElementById("errorAlertContainer");
+        if (newAlert && currentAlert) {
+            currentAlert.innerHTML = newAlert.innerHTML;
+        }
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         const chatBox = document.getElementById("chatContainer");
         if (chatBox) {
             chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // 1. Send Message without page reload
+        const sendForm = document.getElementById("sendMessageForm");
+        const messageInput = document.getElementById("messageInput");
+        const sendBtn = document.getElementById("sendMessageBtn");
+
+        if (sendForm) {
+            sendForm.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                if (!messageInput.value.trim()) return;
+
+                const formData = new FormData(sendForm);
+                messageInput.value = "";
+                sendBtn.disabled = true;
+
+                try {
+                    const response = await fetch(sendForm.action, {
+                        method: "POST",
+                        body: formData
+                    });
+                    const html = await response.text();
+                    updateChatFromHtml(html);
+                } catch (err) {
+                    console.error("Failed to send message:", err);
+                } finally {
+                    sendBtn.disabled = false;
+                    messageInput.focus();
+                }
+            });
+        }
+
+        // 2. Edit Message modal submit without page reload
+        const editModalEl = document.getElementById("editMessageModal");
+        const editForm = editModalEl ? editModalEl.querySelector("form") : null;
+        if (editForm) {
+            editForm.addEventListener("submit", async function (e) {
+                e.preventDefault();
+                const formData = new FormData(editForm);
+
+                try {
+                    const response = await fetch(editForm.action, {
+                        method: "POST",
+                        body: formData
+                    });
+                    const html = await response.text();
+                    updateChatFromHtml(html);
+
+                    const modalInstance = bootstrap.Modal.getInstance(editModalEl);
+                    if (modalInstance) modalInstance.hide();
+                } catch (err) {
+                    console.error("Failed to edit message:", err);
+                }
+            });
+        }
+
+        // 3. Delete Message submit without page reload (delegated for newly added messages)
+        if (chatBox) {
+            chatBox.addEventListener("submit", async function (e) {
+                if (e.defaultPrevented) return;
+                const form = e.target;
+                if (!form.matches("form[action*='DeleteMessage']")) return;
+
+                e.preventDefault();
+                const formData = new FormData(form);
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        body: formData
+                    });
+                    const html = await response.text();
+                    updateChatFromHtml(html);
+                } catch (err) {
+                    console.error("Failed to delete message:", err);
+                }
+            });
         }
     });
 
