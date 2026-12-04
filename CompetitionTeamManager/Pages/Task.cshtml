@@ -93,7 +93,7 @@
     <div class="info-card">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h4 class="mb-0 border-0 pb-0">Task Description</h4>
-            <span id="currentStatusBadge" class="badge @(Model.CurrentTask.Status == "Completed" ? "bg-success" : Model.CurrentTask.Status == "In Progress" ? "bg-warning text-dark" : "bg-secondary")">
+            <span class="badge @(Model.CurrentTask.Status == "Completed" ? "bg-success" : Model.CurrentTask.Status == "In Progress" ? "bg-warning text-dark" : "bg-secondary")">
                 @Model.CurrentTask.Status
             </span>
         </div>
@@ -103,11 +103,11 @@
         <div class="meta-grid">
             <div class="meta-item">
                 <span>Assigned By</span>
-                <strong>@Model.CurrentTask.AssignedBy</strong>
+                <strong>@Model.CurrentTask.AssignedByLead</strong>
             </div>
             <div class="meta-item">
                 <span>Deadline</span>
-                <strong>@Model.CurrentTask.Deadline</strong>
+                <strong>@Model.CurrentTask.DueDate</strong>
             </div>
             <div class="meta-item">
                 <span>Priority</span>
@@ -115,14 +115,16 @@
             </div>
             <div class="meta-item">
                 <span>Update Status</span>
-                <div class="d-flex gap-2 mt-1">
-                    <select id="statusSelect" class="form-select form-select-sm">
+                <form method="post" asp-page-handler="UpdateStatus" class="d-flex gap-2 mt-1">
+                    <input type="hidden" asp-for="TaskId" />
+                    <input type="hidden" asp-for="MemberId" />
+                    <select asp-for="NewStatus" class="form-select form-select-sm">
                         <option value="Pending" selected="@(Model.CurrentTask.Status == "Pending")">Pending</option>
                         <option value="In Progress" selected="@(Model.CurrentTask.Status == "In Progress")">In Progress</option>
                         <option value="Completed" selected="@(Model.CurrentTask.Status == "Completed")">Completed</option>
                     </select>
-                    <button class="btn btn-sm btn-primary" onclick="updateTaskStatus()">Save</button>
-                </div>
+                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                </form>
             </div>
         </div>
     </div>
@@ -141,13 +143,13 @@
                     <th>Lead Feedback</th>
                 </tr>
             </thead>
-            <tbody id="submissionsBody">
+            <tbody>
                 @foreach (var sub in Model.Submissions)
                 {
                     <tr>
-                        <td>@sub.FileName</td>
-                        <td>@sub.SubmittedDate</td>
-                        <td>@sub.Feedback</td>
+                        <td>@sub.Filename</td>
+                        <td>@sub.UploadDate</td>
+                        <td>@(string.IsNullOrEmpty(sub.Comment) ? "Pending Review" : $"{sub.Comment} (Rating: {sub.Rating}/5)")</td>
                     </tr>
                 }
             </tbody>
@@ -168,11 +170,11 @@
                     <th>Status</th>
                 </tr>
             </thead>
-            <tbody id="helpBody">
-                @foreach (var req in Model.HelpRequests)
+            <tbody>
+                @foreach (var req in Model.AssistanceRequests)
                 {
                     <tr>
-                        <td>@req.Topic</td>
+                        <td>@req.Title</td>
                         <td>@req.Date</td>
                         <td><span class="badge bg-info text-dark">@req.Status</span></td>
                     </tr>
@@ -185,110 +187,54 @@
 
 <div class="modal fade" id="submitFileModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content">
+        <form method="post" asp-page-handler="SubmitDocument" class="modal-content">
+            <input type="hidden" asp-for="TaskId" />
+            <input type="hidden" asp-for="MemberId" />
             <div class="modal-header">
                 <h5 class="modal-title">Submit Deliverable</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">File Name / Link</label>
-                    <input type="text" id="submissionFileName" class="form-control" placeholder="e.g. SubteamPeople_Final.zip" />
+                    <label class="form-label">File Name</label>
+                    <input type="text" asp-for="FileNameInput" class="form-control" placeholder="e.g. SubteamPeople_Final.zip" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">File Path / Link</label>
+                    <input type="text" asp-for="FilePathInput" class="form-control" placeholder="e.g. /submissions/SubteamPeople_Final.zip" />
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="addSubmission()">Submit</button>
+                <button type="submit" class="btn btn-primary">Submit</button>
             </div>
-        </div>
+        </form>
     </div>
 </div>
 
 <div class="modal fade" id="helpRequestModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content">
+        <form method="post" asp-page-handler="RequestHelp" class="modal-content">
+            <input type="hidden" asp-for="TaskId" />
+            <input type="hidden" asp-for="MemberId" />
             <div class="modal-header">
                 <h5 class="modal-title">Request Help from Lead</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">Describe what you need help with</label>
-                    <textarea id="helpTopicInput" class="form-control" rows="3" placeholder="Explain the blocker or question..."></textarea>
+                    <label class="form-label">Topic / Issue</label>
+                    <input type="text" asp-for="RequestTitle" class="form-control" placeholder="Short title for your issue..." required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Details</label>
+                    <textarea asp-for="RequestDescription" class="form-control" rows="3" placeholder="Explain the blocker or question..."></textarea>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="addHelpRequest()">Send Request</button>
+                <button type="submit" class="btn btn-primary">Send Request</button>
             </div>
-        </div>
+        </form>
     </div>
 </div>
-
-@section Scripts {
-    <script>
-        function updateTaskStatus() {
-            const newStatus = document.getElementById("statusSelect").value;
-            const badge = document.getElementById("currentStatusBadge");
-
-            badge.innerText = newStatus;
-            badge.className = "badge";
-
-            if (newStatus === "Completed") {
-                badge.classList.add("bg-success");
-            } else if (newStatus === "In Progress") {
-                badge.classList.add("bg-warning", "text-dark");
-            } else {
-                badge.classList.add("bg-secondary");
-            }
-
-            alert("Task status updated to: " + newStatus);
-        }
-
-        function addSubmission() {
-            const fileName = document.getElementById("submissionFileName").value.trim();
-            if (!fileName) {
-                alert("Please enter a file name or link.");
-                return;
-            }
-
-            const today = new Date().toISOString().split('T')[0];
-            const row = `
-                <tr>
-                    <td>${fileName}</td>
-                    <td>${today}</td>
-                    <td>Pending Review</td>
-                </tr>
-            `;
-
-            document.getElementById("submissionsBody").insertAdjacentHTML("beforeend", row);
-            document.getElementById("submissionFileName").value = "";
-
-            const modal = bootstrap.Modal.getInstance(document.getElementById('submitFileModal'));
-            modal.hide();
-        }
-
-        function addHelpRequest() {
-            const topic = document.getElementById("helpTopicInput").value.trim();
-            if (!topic) {
-                alert("Please enter your question or issue.");
-                return;
-            }
-
-            const today = new Date().toISOString().split('T')[0];
-            const row = `
-                <tr>
-                    <td>${topic}</td>
-                    <td>${today}</td>
-                    <td><span class="badge bg-warning text-dark">Open</span></td>
-                </tr>
-            `;
-
-            document.getElementById("helpBody").insertAdjacentHTML("beforeend", row);
-            document.getElementById("helpTopicInput").value = "";
-
-            const modal = bootstrap.Modal.getInstance(document.getElementById('helpRequestModal'));
-            modal.hide();
-        }
-    </script>
-}
