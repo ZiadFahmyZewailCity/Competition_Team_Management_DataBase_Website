@@ -212,6 +212,29 @@ namespace CompetitionTeamManager.Models
             finally { _conn.Close(); }
             return dt;
         }
+        // ============================================================
+        // GALLERY PAGE (query 8.5)
+        // ============================================================
+        public DataTable GetGalleryPhotos()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+                SELECT Document_ID, Document_Filename, Document_FilePath,
+                       D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year
+                FROM [DOCUMENT]
+                WHERE Document_Type = 'Gallery'
+                ORDER BY D_Upload_Date_Year DESC, D_Upload_Date_Month DESC, D_Upload_Date_Day DESC;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
 
     }
 }
