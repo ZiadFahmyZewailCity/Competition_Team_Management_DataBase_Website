@@ -1,34 +1,4 @@
-﻿@* @page
-@model CompetitionTeamManager.Pages.TeamHistoryModel
-@{
-    ViewData["Title"] = "Team History";
-}
-
-<div class="container mt-5 mb-5">
-    <h2 class="mb-4">Team History</h2>
-
-    @if (Model.Milestones.Rows.Count == 0)
-    {
-        <div class="alert alert-warning">No milestones found.</div>
-    }
-
-    @foreach (System.Data.DataRow row in Model.Milestones.Rows)
-    {
-        <div class="card mb-3">
-            <div class="card-body">
-                <h5 class="card-title">@row["title"]</h5>
-                <h6 class="card-subtitle mb-2 text-muted">
-                    @Convert.ToDateTime(row["target_date"]).ToString("yyyy-MM-dd") | @row["status_"]
-                </h6>
-                <p class="card-text">@row["DESCRIPTION_"]</p>
-            </div>
-        </div>
-    }
-</div> *@
-
-
-
-@page
+﻿@page
 @model CompetitionTeamManager.Pages.TeamHistoryModel
 
 @{
@@ -87,12 +57,14 @@
                     @row["title"]
                 </h5>
 
-                <p class="history-date mb-2">
-                    <i class="bi bi-calendar"></i>
-                    @Convert.ToDateTime(row["target_date"]).ToString("dd MMM yyyy")
-                    |
-                    @row["status_"]
-                </p>
+                @if (row["target_date"] == DBNull.Value)
+                {
+                    <span>No target date</span>
+                }
+                else
+                {
+                    <span>@Convert.ToDateTime(row["target_date"]).ToString("dd MMM yyyy")</span>
+                }
 
                 <p class="card-text text-secondary">
                     @row["DESCRIPTION_"]
