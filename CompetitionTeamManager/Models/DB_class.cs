@@ -61,6 +61,97 @@ namespace CompetitionTeamManager.Models
         */
 
 
+        // ============================================================
+        // SALMA'S METHODS
+        // ============================================================
+
+        public DataTable SignIn_CheckLogin(string username, string password)
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+                SELECT U.UserID, U.Username, U.First_Name, U.Last_Name,
+                    CASE
+                        WHEN A.UserID IS NOT NULL THEN 'Admin'
+                        WHEN EXISTS (SELECT 1 FROM [LEADS_SUBTEAM] L WHERE L.Member_ID = U.UserID) THEN 'Subteam Lead'
+                        WHEN M.UserID IS NOT NULL THEN 'Member'
+                        ELSE 'Unknown'
+                    END AS UserRole
+                FROM [User] U
+                LEFT JOIN [Admin]  A ON U.UserID = A.UserID
+                LEFT JOIN [MEMBER] M ON U.UserID = M.UserID
+                WHERE U.Username = @Username AND U.Password_ = @Password AND U.IsActive = 1";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@Username", username);
+                cmd.Parameters.AddWithValue("@Password", password);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public DataTable Welcome_GetTeamInfo()
+        {
+            DataTable dt = new DataTable();
+            string query = @"SELECT Team_Name, Team_Mission, Team_Vision, Address, Email, Phone FROM [TEAM]";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public DataTable History_GetMilestones(DateTime startDate, DateTime endDate)
+        {
+            DataTable dt = new DataTable();
+            string query = @"SELECT mileStone_ID, title, status_, target_date, DESCRIPTION_
+                             FROM [MILESTONE]
+                             WHERE target_date BETWEEN @StartDate AND @EndDate
+                             ORDER BY target_date ASC";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@StartDate", startDate);
+                cmd.Parameters.AddWithValue("@EndDate", endDate);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public DataTable Achievements_GetPublic(DateTime startDate, DateTime endDate)
+        {
+            DataTable dt = new DataTable();
+            string query = @"SELECT Achievement_ID, Title, Category, [Rank], Description, Achievement_date
+                             FROM [ACHIEVEMENT]
+                             WHERE IsVisible = 1
+                               AND Achievement_date BETWEEN @StartDate AND @EndDate
+                             ORDER BY Achievement_date DESC";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@StartDate", startDate);
+                cmd.Parameters.AddWithValue("@EndDate", endDate);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
         // CONTACT US PAGE (query 2.1)
         public DataTable GetTeamContactInfo()
         {
