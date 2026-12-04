@@ -1,0 +1,255 @@
+﻿@page
+@using System.Data
+@model CompetitionTeamManager.Pages.TimelineModel
+@{
+    ViewData["Title"] = "Timeline Schedule";
+    bool canManage = (Model.Role == "Subteam Lead" || Model.Role == "Admin");
+
+    string timelineTitle = "Timeline";
+    string timelineDescription = "";
+    if (Model.TimelineInfo.Rows.Count > 0)
+    {
+        timelineTitle = Convert.ToString(Model.TimelineInfo.Rows[0]["title"]) ?? "Timeline";
+        timelineDescription = Convert.ToString(Model.TimelineInfo.Rows[0]["DESCRIPTION_"]) ?? "";
+    }
+
+    // Group events by DayOfWeek (0 = Sunday ... 6 = Saturday)
+    var eventsByDay = new List<DataRow>[7];
+    for (int d = 0; d < 7; d++)
+    {
+        eventsByDay[d] = new List<DataRow>();
+    }
+
+    foreach (DataRow ev in Model.Events.Rows)
+    {
+        int y = Convert.ToInt32(ev["Event_Date_Year"]);
+        int m = Convert.ToInt32(ev["Event_Date_Month"]);
+        int day = Convert.ToInt32(ev["Event_Date_Day"]);
+
+        try
+        {
+            DateTime eventDate = new DateTime(y, m, day);
+            int dayIndex = (int)eventDate.DayOfWeek;
+            eventsByDay[dayIndex].Add(ev);
+        }
+        catch
+        {
+            eventsByDay[0].Add(ev);
+        }
+    }
+
+    string[] timeSlots = { "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00" };
+    string[] dayNames = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+}
+
+<style>
+    .hero-eurus {
+        padding: 45px 0;
+    }
+    .hero-eurus a {
+        color: #fff;
+    }
+
+    .eurus-schedule-wrap {
+        border: 1px solid #d1e9ec;
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+    .eurus-schedule-table {
+        table-layout: fixed;
+        margin-bottom: 0;
+    }
+    .eurus-schedule-table thead th {
+        background-color: #f0fafb;
+        color: #24343b;
+        font-weight: 700;
+        text-align: center;
+        border-bottom: 2px solid #2bb3c0;
+        border-right: 1px solid #e5eff0;
+        padding: 0.75rem 0.25rem;
+    }
+    .eurus-schedule-table thead th.weekend-col {
+        color: #8fa3aa;
+    }
+    .eurus-schedule-table td {
+        height: 54px;
+        vertical-align: top;
+        border-right: 1px solid #eef4f5;
+        border-bottom: 1px solid #eef4f5;
+        padding: 0.35rem;
+        font-size: 0.8rem;
+    }
+    .eurus-time-col {
+        width: 72px;
+        text-align: center;
+        color: #5c7078;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: #f8fcfc;
+        vertical-align: middle !important;
+    }
+    .eurus-event-pill {
+        background-color: #e4f7f9;
+        border-left: 3px solid #2bb3c0;
+        color: #24343b;
+        border-radius: 0.35rem;
+        padding: 0.25rem 0.45rem;
+        font-weight: 600;
+        font-size: 0.75rem;
+        line-height: 1.25;
+    }
+    .eurus-event-pill small {
+        display: block;
+        font-weight: 500;
+        color: #1b8f9b;
+    }
+</style>
+
+<!-- EURUS Top Banner -->
+<section class="hero-eurus">
+    <div class="container">
+        <a asp-page="/Timelines" class="text-decoration-none d-inline-flex align-items-center gap-1 small opacity-75 mb-2">
+            <i class="bi bi-arrow-left"></i> Back to Timelines
+        </a>
+        <h1 class="fw-bold mb-1">@timelineTitle</h1>
+        @if (!string.IsNullOrWhiteSpace(timelineDescription))
+        {
+            <p class="mb-0 opacity-75">@timelineDescription</p>
+        }
+    </div>
+</section>
+
+<!-- Main Content Section -->
+<section class="section py-5">
+    <div class="container">
+        <div class="row g-4">
+            <!-- LEFT: Weekly Schedule Grid (Sun - Sat, 09:00 - 16:00) -->
+            <div class="col-lg-8">
+                <div class="card card-eurus shadow-sm p-4">
+                    <h5 class="fw-bold mb-3" style="color: #24343b;">
+                        <i class="bi bi-calendar3 me-2" style="color: #2bb3c0;"></i>Weekly Schedule
+                    </h5>
+
+                    <div class="eurus-schedule-wrap table-responsive">
+                        <table class="table eurus-schedule-table">
+                            <thead>
+                                <tr>
+                                    <th class="eurus-time-col">TIME</th>
+                                    @for (int d = 0; d < 7; d++)
+                                    {
+                                        bool isWeekend = (d == 5 || d == 6);
+                                        <th class="@(isWeekend ? "weekend-col" : "")">@dayNames[d]</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int slot = 0; slot < timeSlots.Length; slot++)
+                                {
+                                    <tr>
+                                        <td class="eurus-time-col">@timeSlots[slot]</td>
+                                        @for (int d = 0; d < 7; d++)
+                                        {
+                                            <td>
+                                                @if (slot < eventsByDay[d].Count)
+                                                {
+                                                    DataRow ev = eventsByDay[d][slot];
+                                                    string evTitle = Convert.ToString(ev["Event_Title"]) ?? "Event";
+                                                    string evDateText = $"{ev["Event_Date_Day"]}/{ev["Event_Date_Month"]}/{ev["Event_Date_Year"]}";
+
+                                                    <div class="eurus-event-pill" title="@Convert.ToString(ev["Event_Description"])">
+                                                        @evTitle
+                                                        <small>@evDateText</small>
+                                                    </div>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: Upcoming Milestones & Events Sidebar -->
+            <div class="col-lg-4">
+                <div class="card card-eurus shadow-sm p-4">
+                    <h5 class="fw-bold mb-3" style="color: #24343b;">
+                        <i class="bi bi-flag-fill me-2" style="color: #2bb3c0;"></i>Upcoming
+                    </h5>
+
+                    <!-- Linked Milestones -->
+                    @if (Model.Milestones.Rows.Count > 0)
+                    {
+                        <div class="small text-uppercase fw-bold mb-2" style="color: #1b8f9b;">Milestones</div>
+                        @foreach (DataRow m in Model.Milestones.Rows)
+                        {
+                            string mTitle = Convert.ToString(m["title"]) ?? "";
+                            string mStatus = Convert.ToString(m["status_"]) ?? "";
+                            string mDate = "";
+                            if (m["target_date"] != DBNull.Value)
+                            {
+                                mDate = Convert.ToDateTime(m["target_date"]).ToString("dd MMM yyyy");
+                            }
+
+                            <div class="border-bottom pb-2 mb-3">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <span class="fw-semibold small" style="color: #24343b;">@mTitle</span>
+                                    <span class="badge text-white" style="background-color: #2bb3c0; font-size: 0.7rem;">@mStatus</span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(mDate))
+                                {
+                                    <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                                        <i class="bi bi-clock me-1"></i>Target: @mDate
+                                    </div>
+                                }
+                            </div>
+                        }
+                    }
+
+                    <!-- Linked Events -->
+                    @if (Model.Events.Rows.Count > 0)
+                    {
+                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #1b8f9b;">Scheduled Events</div>
+                        @foreach (DataRow ev in Model.Events.Rows)
+                        {
+                            int eventId = Convert.ToInt32(ev["Event_ID"]);
+                            string evTitle = Convert.ToString(ev["Event_Title"]) ?? "";
+                            string evDesc = Convert.ToString(ev["Event_Description"]) ?? "";
+                            string evDate = $"{ev["Event_Date_Day"]}/{ev["Event_Date_Month"]}/{ev["Event_Date_Year"]}";
+
+                            <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+                                <div>
+                                    <div class="fw-semibold small" style="color: #24343b;">@evTitle</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">
+                                        <i class="bi bi-calendar-event me-1"></i>@evDate
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(evDesc))
+                                    {
+                                        <div class="text-secondary small mt-1">@evDesc</div>
+                                    }
+                                </div>
+
+                                @if (canManage)
+                                {
+                                    <form method="post" asp-page-handler="DeleteEvent" onsubmit="return confirm('Remove this event?');">
+                                        <input type="hidden" name="id" value="@Model.TimelineId" />
+                                        <input type="hidden" name="eventId" value="@eventId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0 py-0 px-1" title="Remove Event">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    }
+
+                    @if (Model.Milestones.Rows.Count == 0 && Model.Events.Rows.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">No upcoming events or milestones linked to this timeline yet.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
