@@ -1,0 +1,37 @@
+﻿@page
+@model CompetitionTeamManager.Pages.ContactUsModel
+@{
+    ViewData["Title"] = "Contact Us";
+}
+
+<section class="section">
+    <div class="container">
+        <h2 class="mb-4">Contact Us</h2>
+
+        @if (Model.TeamInfo.Rows.Count > 0)
+        {
+            var team = Model.TeamInfo.Rows[0];
+
+            <h5 class="mb-4">@team["Team_Name"]</h5>
+
+            <div class="mb-4">
+                <h6><i class="bi bi-geo-alt"></i> Address</h6>
+                <p>@team["Address"]</p>
+            </div>
+
+            <div class="mb-4">
+                <h6><i class="bi bi-envelope"></i> Email</h6>
+                <p>@team["Email"]</p>
+            </div>
+
+            <div class="mb-4">
+                <h6><i class="bi bi-telephone"></i> Phone</h6>
+                <p>@team["Phone"]</p>
+            </div>
+        }
+        else
+        {
+            <p>Contact information is not available right now.</p>
+        }
+    </div>
+</section>
