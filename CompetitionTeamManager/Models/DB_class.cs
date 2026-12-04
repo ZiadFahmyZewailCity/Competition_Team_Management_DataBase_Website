@@ -92,6 +92,8 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+
+        //returns the team name, mission, vision, and contact info.
         public DataTable Welcome_GetTeamInfo()
         {
             DataTable dt = new DataTable();
@@ -108,12 +110,16 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+
+    // returns milestones between two dates.
+    // OR target_date IS NULL keeps milestones that have no date (review fix).
         public DataTable History_GetMilestones(DateTime startDate, DateTime endDate)
         {
             DataTable dt = new DataTable();
             string query = @"SELECT mileStone_ID, title, status_, target_date, DESCRIPTION_
                              FROM [MILESTONE]
                              WHERE target_date BETWEEN @StartDate AND @EndDate
+                             OR target_date IS NULL
                              ORDER BY target_date ASC";
             try
             {
@@ -128,6 +134,9 @@ namespace CompetitionTeamManager.Models
             finally { _conn.Close(); }
             return dt;
         }
+
+
+
 
         public DataTable Achievements_GetPublic(DateTime startDate, DateTime endDate)
         {
