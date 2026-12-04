@@ -64,6 +64,14 @@ namespace CompetitionTeamManager.Models
         }
         */
 
+
+        // ============================================================
+        // Ziad's SQL Commands
+        // ============================================================
+
+
+        // ****Timeline/Timelines Commands****
+
         /*
         // SQL Retrieval Query 
         // Returns all the tables meant to be used to populate the table
@@ -514,6 +522,559 @@ namespace CompetitionTeamManager.Models
             }
         }
 
+
+        // ****Discussion Pages/ Discussion Page Commands****
+
+        /*
+        // SQL Retrieval Query
+        // Returns all discussion pages with creator name and associated subteams
+        // Uses Query 9.1 (Adjusted)
+        */
+        public DataTable sqlCommand_getDiscussionPages()
+        {
+            DataTable DT_name = new DataTable();
+            string query = @"
+                SELECT
+                    DP.page_ID,
+                    DP.title,
+                    DP.topic,
+                    DP.creation_date,
+                    DP.User_ID,
+                    ISNULL(U.First_Name + ' ' + U.Last_Name, 'Team Member') AS CreatedBy,
+                    ISNULL(STRING_AGG(S.Subteam_Name, ', '), 'General') AS Subteams
+                FROM [DISCUSSION_PAGE] DP
+                LEFT JOIN [User] U ON DP.User_ID = U.UserID
+                LEFT JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP ON DP.page_ID = SADP.page_ID
+                LEFT JOIN [SUBTEAM] S ON SADP.Subteam_ID = S.Subteam_ID
+                GROUP BY DP.page_ID, DP.title, DP.topic, DP.creation_date, DP.User_ID, U.First_Name, U.Last_Name
+                ORDER BY DP.creation_date DESC, DP.page_ID DESC;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Data Retrieval Query Execution
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+                DT_name.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+
+            return DT_name;
+        }
+
+
+
+        /*
+        // SQL Retrieval Query
+        // Returns all subteams for the Create New Discussion multi-select list
+        // Uses Query 4.1 (Adjusted)
+        */
+        public DataTable sqlCommand_getAllSubteams()
+        {
+            DataTable DT_name = new DataTable();
+            string query = @"
+                SELECT Subteam_ID, Subteam_Name
+                FROM [SUBTEAM]
+                ORDER BY Subteam_Name ASC;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Data Retrieval Query Execution
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+                DT_name.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+
+            return DT_name;
+        }
+
+
+
+        /*
+        // SQL Insert Query
+        // Creates a new discussion page and links it to one or more subteams
+        // Uses Query 9.2 (Adjusted)
+        */
+        public void sqlCommand_createDiscussionPage(
+            string title,
+            string topic,
+            int? userId,
+            List<int> subteamIds)
+        {
+            string insertPageQuery = @"
+                DECLARE @NextPageID INT = (SELECT ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE]);
+
+                INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
+                VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
+
+                SELECT @NextPageID;
+            ";
+
+            string linkSubteamQuery = @"
+                INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
+                VALUES (@SubteamID, @PageID);
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                int createdPageId = 1;
+
+                // Create the SQL command & attach it to your SQL connection
+                using (SqlCommand sql_cmd = new SqlCommand(insertPageQuery, _conn))
+                {
+                    // Attach parameter values
+                    sql_cmd.Parameters.AddWithValue("@Title", title);
+                    sql_cmd.Parameters.AddWithValue("@Topic", topic);
+                    sql_cmd.Parameters.AddWithValue("@UserID", (object?)userId ?? DBNull.Value);
+
+                    // Execute the INSERT and retrieve the generated page_ID
+                    createdPageId = Convert.ToInt32(sql_cmd.ExecuteScalar());
+                }
+
+                // Link each selected subteam to the new discussion page
+                if (subteamIds != null)
+                {
+                    foreach (int subteamId in subteamIds.Distinct())
+                    {
+                        using SqlCommand link_cmd = new SqlCommand(linkSubteamQuery, _conn);
+                        link_cmd.Parameters.AddWithValue("@SubteamID", subteamId);
+                        link_cmd.Parameters.AddWithValue("@PageID", createdPageId);
+                        link_cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+        }
+
+
+
+        /*
+        // SQL Update Query
+        // Updates an existing discussion page's title and topic
+        // Uses Query 9.3 (Adjusted)
+        */
+        public void sqlCommand_updateDiscussionPage(
+            int pageId,
+            string title,
+            string topic)
+        {
+            string query = @"
+                UPDATE [DISCUSSION_PAGE]
+                SET title = @Title,
+                    topic = @Topic
+                WHERE page_ID = @PageID;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Attach all parameter values
+                sql_cmd.Parameters.AddWithValue("@PageID", pageId);
+                sql_cmd.Parameters.AddWithValue("@Title", title);
+                sql_cmd.Parameters.AddWithValue("@Topic", topic);
+
+                // Execute the UPDATE command
+                sql_cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+        }
+
+
+
+        /*
+        // SQL Delete Query
+        // Deletes messages, unlinks subteams, and deletes a discussion page by ID
+        // Uses Query 9.6 (Adjusted)
+        */
+        public void sqlCommand_deleteDiscussionPage(int pageId)
+        {
+            string query = @"
+                DELETE FROM [MESSAGE]                             WHERE Page_ID = @PageID;
+                DELETE FROM [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] WHERE page_ID = @PageID;
+                DELETE FROM [DISCUSSION_PAGE]                     WHERE page_ID = @PageID;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Attach parameter value
+                sql_cmd.Parameters.AddWithValue("@PageID", pageId);
+
+                // Execute the DELETE commands
+                sql_cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+        }
+
+
+
+        /*
+        // SQL Retrieval Query
+        // Returns a single discussion page's details for the DiscussionPage chat view
+        // Uses Query 9.1 (Adjusted)
+        */
+        public DataTable sqlCommand_getDiscussionPageById(int pageId)
+        {
+            DataTable DT_name = new DataTable();
+            string query = @"
+                SELECT
+                    DP.page_ID,
+                    DP.title,
+                    DP.topic,
+                    DP.creation_date,
+                    DP.User_ID,
+                    ISNULL(U.First_Name + ' ' + U.Last_Name, 'Team Member') AS CreatedBy,
+                    ISNULL(STRING_AGG(S.Subteam_Name, ', '), 'General') AS Subteams
+                FROM [DISCUSSION_PAGE] DP
+                LEFT JOIN [User] U ON DP.User_ID = U.UserID
+                LEFT JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP ON DP.page_ID = SADP.page_ID
+                LEFT JOIN [SUBTEAM] S ON SADP.Subteam_ID = S.Subteam_ID
+                WHERE DP.page_ID = @PageID
+                GROUP BY DP.page_ID, DP.title, DP.topic, DP.creation_date, DP.User_ID, U.First_Name, U.Last_Name;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Attach parameter value
+                sql_cmd.Parameters.AddWithValue("@PageID", pageId);
+
+                // Data Retrieval Query Execution
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+                DT_name.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+
+            return DT_name;
+        }
+
+
+
+        /*
+        // SQL Retrieval Query
+        // Returns all messages posted in a discussion page ordered chronologically
+        // Uses Query 9.4 (Adjusted)
+        */
+        public DataTable sqlCommand_getMessagesForPage(int pageId)
+        {
+            DataTable DT_name = new DataTable();
+            string query = @"
+                SELECT
+                    M.msg_ID,
+                    M.Content,
+                    M.post_date,
+                    M.User_ID,
+                    U.Username,
+                    U.First_Name + ' ' + U.Last_Name AS SenderName
+                FROM [MESSAGE] M
+                JOIN [User] U ON M.User_ID = U.UserID
+                WHERE M.Page_ID = @PageID
+                ORDER BY M.post_date ASC, M.msg_ID ASC;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Attach parameter value
+                sql_cmd.Parameters.AddWithValue("@PageID", pageId);
+
+                // Data Retrieval Query Execution
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+                DT_name.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+
+            return DT_name;
+        }
+
+
+
+        /*
+        // SQL Insert Query
+        // Posts a new message to a discussion page
+        // Uses Query 9.5 (Adjusted)
+        */
+        public void sqlCommand_postMessage(
+            int pageId,
+            int userId,
+            string content)
+        {
+            string query = @"
+                DECLARE @NextMsgID INT = (SELECT ISNULL(MAX(msg_ID), 0) + 1 FROM [MESSAGE]);
+
+                INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
+                VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Attach all parameter values
+                sql_cmd.Parameters.AddWithValue("@Content", content);
+                sql_cmd.Parameters.AddWithValue("@UserID", userId);
+                sql_cmd.Parameters.AddWithValue("@PageID", pageId);
+
+                // Execute the INSERT command
+                sql_cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+        }
+
+
+
+        /*
+        // SQL Update Query
+        // Edits the content of an existing message
+        // Uses Query 9.5 (Adjusted)
+        */
+        public void sqlCommand_updateMessage(
+            int msgId,
+            string content)
+        {
+            string query = @"
+                UPDATE [MESSAGE]
+                SET Content = @Content
+                WHERE msg_ID = @MsgID;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Attach all parameter values
+                sql_cmd.Parameters.AddWithValue("@MsgID", msgId);
+                sql_cmd.Parameters.AddWithValue("@Content", content);
+
+                // Execute the UPDATE command
+                sql_cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+        }
+
+
+
+        /*
+        // SQL Delete Query
+        // Deletes a message from [MESSAGE] by ID
+        // Uses Query 9.5 (Adjusted)
+        */
+        public void sqlCommand_deleteMessage(int msgId)
+        {
+            string query = @"
+                DELETE FROM [MESSAGE]
+                WHERE msg_ID = @MsgID;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Attach parameter value
+                sql_cmd.Parameters.AddWithValue("@MsgID", msgId);
+
+                // Execute the DELETE command
+                sql_cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+        }
+
+
+
+        /*
+        // SQL Retrieval Query
+        // Returns active members and leads belonging to the subteam(s) associated with a discussion page
+        // Uses Query 3.2 (Adjusted)
+        */
+        public DataTable sqlCommand_getGroupChatMembers(int pageId)
+        {
+            DataTable DT_name = new DataTable();
+            string query = @"
+                SELECT DISTINCT
+                    U.UserID,
+                    U.First_Name + ' ' + U.Last_Name AS FullName,
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM [LEADS_SUBTEAM] LS
+                            JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] S2 ON LS.Subteam_ID = S2.Subteam_ID
+                            WHERE LS.Member_ID = U.UserID AND S2.page_ID = @PageID
+                        ) THEN 'Subteam Lead'
+                        ELSE 'Member'
+                    END AS MemberRole
+                FROM [User] U
+                WHERE U.IsActive = 1
+                  AND (
+                      U.UserID IN (
+                          SELECT B.Member_ID
+                          FROM [BELONGS_TO] B
+                          JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP ON B.Subteam_ID = SADP.Subteam_ID
+                          WHERE SADP.page_ID = @PageID
+                      )
+                      OR U.UserID IN (
+                          SELECT LS.Member_ID
+                          FROM [LEADS_SUBTEAM] LS
+                          JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP ON LS.Subteam_ID = SADP.Subteam_ID
+                          WHERE SADP.page_ID = @PageID
+                      )
+                  )
+                ORDER BY FullName ASC;
+            ";
+
+            try
+            {
+                // Open the connection
+                _conn.Open();
+
+                // Create the SQL command & attach it to your SQL connection
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+
+                // Attach parameter value
+                sql_cmd.Parameters.AddWithValue("@PageID", pageId);
+
+                // Data Retrieval Query Execution
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+                DT_name.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                // Close the connection regardless of whether an exception occurred
+                _conn.Close();
+            }
+
+            return DT_name;
+        }
 
     
     }
