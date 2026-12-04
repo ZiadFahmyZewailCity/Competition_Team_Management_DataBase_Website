@@ -9,7 +9,7 @@ namespace CompetitionTeamManager.Models
         private readonly SqlConnection _conn;
         public DB_class()
         {
-            string connectionString = "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+            string connectionString = "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
             _conn = new SqlConnection(connectionString);
         }
 
@@ -63,7 +63,25 @@ namespace CompetitionTeamManager.Models
             return DT_name;
         }
         */
-        
+
+
+        // CONTACT US PAGE (query 2.1)
+        public DataTable GetTeamContactInfo()
+        {
+            DataTable dt = new DataTable();
+            string query = @"SELECT Team_Name, Address, Email, Phone FROM [TEAM];";
+            try
+            {
+                _conn.Open();
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
 
     }
 }
