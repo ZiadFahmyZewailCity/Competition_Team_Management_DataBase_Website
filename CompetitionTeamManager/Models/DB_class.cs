@@ -169,6 +169,49 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+        // TEAM MEMBERS PAGE (queries 3.1a + 3.1b)
+        // searchBy = "name" or "subteam", searchTerm = "" shows everyone
+        // ============================================================
+        public DataTable GetTeamMembers(string searchTerm, string searchBy)
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+                SELECT
+                    U.UserID,
+                    U.First_Name,
+                    U.Last_Name,
+                    S.Subteam_Name,
+                    (SELECT STRING_AGG(P.Project_Name, ', ')
+                     FROM [SUBTEAM_WORKS_ON_PROJECT] W
+                     JOIN [PROJECT] P ON W.Project_ID = P.Project_ID
+                     WHERE W.Subteam_ID = S.Subteam_ID
+                       AND P.Project_IsVisible = 1) AS Projects
+                FROM [User] U
+                JOIN [MEMBER] M          ON U.UserID     = M.UserID
+                LEFT JOIN [BELONGS_TO] B ON M.UserID     = B.Member_ID
+                LEFT JOIN [SUBTEAM] S    ON B.Subteam_ID = S.Subteam_ID
+                WHERE U.IsActive = 1
+                  AND (
+                        @SearchTerm = ''
+                     OR (@SearchBy = 'name'
+                         AND (U.First_Name + ' ' + U.Last_Name) LIKE '%' + @SearchTerm + '%')
+                     OR (@SearchBy = 'subteam'
+                         AND S.Subteam_Name LIKE '%' + @SearchTerm + '%')
+                  )
+                ORDER BY U.First_Name, U.Last_Name;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@SearchTerm", searchTerm ?? "");
+                cmd.Parameters.AddWithValue("@SearchBy", searchBy ?? "name");
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
 
     }
 }
