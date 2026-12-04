@@ -236,5 +236,30 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+        // EVENTS PAGE (query 7.2)
+        // ============================================================
+        public DataTable GetEvents()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+                SELECT
+                    Event_ID,
+                    Event_Title,
+                    Event_Description,
+                    DATEFROMPARTS(Event_Date_Year, Event_Date_Month, Event_Date_Day) AS Event_Date
+                FROM [EVENT]
+                ORDER BY Event_Date_Year ASC, Event_Date_Month ASC, Event_Date_Day ASC;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
     }
 }

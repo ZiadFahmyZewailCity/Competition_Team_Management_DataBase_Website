@@ -1,0 +1,37 @@
+using System.Data;
+using CompetitionTeamManager.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace CompetitionTeamManager.Pages
+{
+    public class EventsModel : PageModel
+    {
+        private DB_class DB;
+        public DataTable AllEvents { get; set; } = new DataTable();
+        public List<DataRow> Upcoming { get; set; } = new List<DataRow>();
+        public DateTime WeekStart { get; set; }
+
+        public EventsModel(DB_class db)
+        {
+            DB = db;
+        }
+
+        public void OnGet()
+        {
+            AllEvents = DB.GetEvents();
+
+            // Monday of the current week
+            DateTime today = DateTime.Today;
+            int diff = ((int)today.DayOfWeek + 6) % 7;
+            WeekStart = today.AddDays(-diff);
+
+            // events from today onwards
+            foreach (DataRow row in AllEvents.Rows)
+            {
+                if ((DateTime)row["Event_Date"] >= today)
+                    Upcoming.Add(row);
+            }
+        }
+    }
+}
