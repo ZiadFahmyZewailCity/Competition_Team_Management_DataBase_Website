@@ -24,64 +24,53 @@
   <link href="~/assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
   <link href="~/assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
 
-    <!-- Main CSS File -->
-    <link href="~/assets/css/main.css" rel="stylesheet">
-    <style>
-            :root {
-                --accent-color: #2bb3c0;
-            }
+  <!-- Main CSS File -->
+  <link href="~/assets/css/main.css" rel="stylesheet">
+  <style>
+      :root {
+          --accent-color: #2bb3c0;
+      }
 
-            .hero-eurus {
-                background: linear-gradient(135deg, #2bb3c0, #1b8f9b);
-                color: #fff;
-            }
+      .hero-eurus {
+          background: linear-gradient(135deg, #2bb3c0, #1b8f9b);
+          color: #fff;
+      }
 
-                .hero-eurus h1, .hero-eurus p {
-                    color: #fff;
-                }
+          .hero-eurus h1, .hero-eurus p {
+              color: #fff;
+          }
 
-            .card-eurus {
-                border: 0;
-                border-top: 4px solid #2bb3c0;
-            }
+      .card-eurus {
+          border: 0;
+          border-top: 4px solid #2bb3c0;
+      }
 
-            .btn-eurus {
-                background: #2bb3c0;
-                border-color: #2bb3c0;
-                color: #fff;
-            }
+      .btn-eurus {
+          background: #2bb3c0;
+          border-color: #2bb3c0;
+          color: #fff;
+      }
 
-                .btn-eurus:hover {
-                    background: #1b8f9b;
-                    border-color: #1b8f9b;
-                    color: #fff;
-                }
+          .btn-eurus:hover {
+              background: #1b8f9b;
+              border-color: #1b8f9b;
+              color: #fff;
+          }
 
-            .footer.dark-background {
-                background-color: #2bb3c0;
-            }
+      .footer.dark-background {
+          background-color: #2bb3c0;
+      }
 
-            @@media (min-width: 1200px) {
-                .header .navmenu a, .header .navmenu a:focus {
-                    color: #24343b;
-                }
+      @@media (min-width: 1200px) {
+          .header .navmenu a, .header .navmenu a:focus {
+              color: #24343b;
+          }
 
-                    .header .navmenu a:hover, .header .navmenu li:hover > a {
-                        color: #ffffff;
-                    }
-            }
-    </style>
-
-    <!-- =======================================================
-    * Template Name: SoftLand
-
-  <!-- =======================================================
-  * Template Name: SoftLand
-  * Template URL: https://bootstrapmade.com/softland-bootstrap-app-landing-page-template/
-  * Updated: Nov 20 2026 with Bootstrap v5.3.9
-  * Author: BootstrapMade.com
-  * License: https://bootstrapmade.com/license/
-  ======================================================== -->
+              .header .navmenu a:hover, .header .navmenu li:hover > a {
+                  color: #ffffff;
+              }
+      }
+  </style>
 </head>
 
 <body class="starter-page-page">
@@ -99,18 +88,12 @@
                     <li><a asp-page="/Index">Welcome</a></li>
                     <li><a asp-page="/TeamHistory">Team History</a></li>
                     <li><a asp-page="/Achievements">Achievements</a></li>
-                 
-                   <li><a asp-page="/TeamMembers">Team Members</a></li>
-                   <li><a asp-page="/Gallery">Gallery</a></li>
-                    <li><a asp-page="/Events">Events</a></li>
-                    <li><a asp-page="/ContactUs">Contact Us</a></li>
                     <li><a asp-page="/SignIn">Sign In</a></li>
                 </ul>
-        <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
-      </nav>
-
-    </div>
-  </header>
+                <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
+            </nav>
+        </div>
+    </header>
 
   <main class="main" style="padding-top: 100px;">
     @RenderBody()
@@ -118,19 +101,11 @@
 
   <footer id="footer" class="footer dark-background">
     <div class="container">
-      
-
-            <h3 class="sitename">EURUS</h3>
-            <p>Zewail City</p>
-
-
-
+      <h3 class="sitename">EURUS</h3>
+      <p>Zewail City</p>
       <div class="social-links d-flex justify-content-center">
         <a href=""><i class="bi bi-twitter-x"></i></a>
         <a href=""><i class="bi bi-facebook"></i></a>
-        <a href=""><i class="bi bi-instagram"></i></a>
-        <a href=""><i class="bi bi-skype"></i></a>
-        <a href=""><i class="bi bi-linkedin"></i></a>
       </div>
       <div class="container">
         <div class="copyright">

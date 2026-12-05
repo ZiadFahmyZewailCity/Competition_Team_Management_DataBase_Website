@@ -7,9 +7,7 @@ BEGIN TRANSACTION;
 
 
 /* ============================================================
-   MASTER TEST VARIABLES
-   - Part A: Must match existing rows in 02_insert_dummy_data.sql
-   - Part B: Unused IDs (998/999) for safe INSERT/UPDATE/DELETE tests
+     TEST VARIABLES
    ============================================================ */
 
 /* Part A: Existing Dummy Data IDs & Search Filters */
