@@ -2,104 +2,270 @@
 <html lang="en">
 
 <head>
-  <meta charset="utf-8">
-  <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>@ViewData["Title"] - SoftLand</title>
-  <meta name="description" content="">
-  <meta name="keywords" content="">
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>@ViewData["Title"] - EURUS</title>
 
-  <!-- Favicons -->
-  <link href="~/assets/img/favicon.png" rel="icon">
-  <link href="~/assets/img/apple-touch-icon.png" rel="apple-touch-icon">
+    <!-- Favicons -->
+    <link href="~/assets/img/eurus-logo.png" rel="icon">
 
-  <!-- Fonts -->
-  <link href="https://fonts.googleapis.com" rel="preconnect">
-  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Raleway:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com" rel="preconnect">
+    <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Vendor CSS Files -->
-  <link href="~/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-  <link href="~/assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
-  <link href="~/assets/vendor/aos/aos.css" rel="stylesheet">
-  <link href="~/assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
-  <link href="~/assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
+    <!-- Vendor CSS Files (نفس مسارات البروجيكت بتاعكم) -->
+    <link href="~/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+    <link href="~/assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
 
-  <!-- Main CSS File -->
-  <link href="~/assets/css/main.css" rel="stylesheet">
+    <style>
+            :root {
+                --eurus-primary: #1496AC;
+                --eurus-dark: #0C6E82;
+                --eurus-light: #E6F6F8;
+                --eurus-bg: #F8FAFC;
+                --eurus-border: #CBD5E1;
+                --eurus-text: #1E293B;
+            }
 
-  <!-- =======================================================
-  * Template Name: SoftLand
-  * Template URL: https://bootstrapmade.com/softland-bootstrap-app-landing-page-template/
-  * Updated: Nov 20 2026 with Bootstrap v5.3.9
-  * Author: BootstrapMade.com
-  * License: https://bootstrapmade.com/license/
-  ======================================================== -->
+            body {
+                background-color: var(--eurus-bg);
+                color: var(--eurus-text);
+                font-family: 'Poppins', 'Segoe UI', sans-serif;
+                display: flex;
+                flex-direction: column;
+                min-height: 100vh;
+                margin: 0;
+            }
+
+            /* Top Bar: EURUS Logo + Contact / Events / Achievements */
+            .eurus-topbar {
+                background-color: #FFFFFF;
+                border-bottom: 1px solid #E2E8F0;
+                padding: 10px 0;
+            }
+
+            .eurus-brand {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                text-decoration: none;
+                color: var(--eurus-dark);
+                font-weight: 700;
+                font-size: 1.35rem;
+                letter-spacing: 0.5px;
+            }
+
+                .eurus-brand img {
+                    height: 48px;
+                    width: auto;
+                    object-fit: contain;
+                }
+
+            .top-quick-btn {
+                border: 1px solid #CBD5E1;
+                background: #FFFFFF;
+                color: var(--eurus-text);
+                border-radius: 8px;
+                padding: 6px 16px;
+                font-size: 0.88rem;
+                font-weight: 500;
+                text-decoration: none;
+                transition: all 0.2s;
+            }
+
+                .top-quick-btn:hover {
+                    border-color: var(--eurus-primary);
+                    color: var(--eurus-primary);
+                    background-color: var(--eurus-light);
+                }
+
+            /* Main Wireframe Navigation Bar */
+            .eurus-navbar {
+                background-color: #F1F5F9;
+                border-bottom: 1px solid #E2E8F0;
+                padding: 10px 0;
+            }
+
+            .nav-pill-btn {
+                border: 1px solid #CBD5E1;
+                background-color: #FFFFFF;
+                color: #334155;
+                border-radius: 8px;
+                padding: 7px 16px;
+                font-size: 0.9rem;
+                font-weight: 500;
+                text-decoration: none;
+                transition: all 0.2s;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+                .nav-pill-btn:hover, .nav-pill-btn.active {
+                    background-color: var(--eurus-primary);
+                    border-color: var(--eurus-primary);
+                    color: #FFFFFF;
+                }
+
+            .signout-btn {
+                border: 1px solid #CBD5E1;
+                background-color: #FFFFFF;
+                color: #475569;
+                border-radius: 8px;
+                padding: 7px 18px;
+                font-size: 0.9rem;
+                font-weight: 500;
+                text-decoration: none;
+                transition: all 0.2s;
+            }
+
+                .signout-btn:hover {
+                    background-color: #FEE2E2;
+                    border-color: #EF4444;
+                    color: #DC2626;
+                }
+
+            /* Cards & Tables Wireframe Styling */
+            .wf-card {
+                background: #FFFFFF;
+                border: 1.5px solid #CBD5E1;
+                border-radius: 12px;
+                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            }
+
+            .wf-table thead th {
+                background-color: #F1F5F9;
+                color: #334155;
+                font-weight: 600;
+                border-bottom: 1.5px solid #CBD5E1;
+                padding: 14px 18px;
+            }
+
+            .wf-table tbody td {
+                padding: 14px 18px;
+                vertical-align: middle;
+                border-bottom: 1px solid #E2E8F0;
+            }
+
+            .btn-eurus {
+                background-color: var(--eurus-primary);
+                border-color: var(--eurus-primary);
+                color: #FFFFFF;
+                font-weight: 500;
+                border-radius: 8px;
+            }
+
+                .btn-eurus:hover {
+                    background-color: var(--eurus-dark);
+                    border-color: var(--eurus-dark);
+                    color: #FFFFFF;
+                }
+
+            /* EURUS Footer */
+            .eurus-footer {
+                margin-top: auto;
+                background-color: #0C4A58;
+                color: #FFFFFF;
+                padding: 28px 0 20px;
+            }
+
+                .eurus-footer .social-links a {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 50%;
+                    background: rgba(255, 255, 255, 0.14);
+                    color: #FFFFFF;
+                    margin: 0 5px;
+                    text-decoration: none;
+                    transition: 0.2s;
+                }
+
+                    .eurus-footer .social-links a:hover {
+                        background: var(--eurus-primary);
+                    }
+    </style>
 </head>
 
-<body class="starter-page-page">
+<body>
+    <!-- Top Bar: EURUS Logo + Contact / Events / Achievements -->
+    <header class="eurus-topbar">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <a class="eurus-brand" asp-page="/Index">
+                <img src="~/assets/img/eurus-logo.png" alt="EURUS Logo" onerror="this.style.display='none'" />
+                <span>EURUS <small class="text-muted fw-normal fs-6">| Zewail City</small></span>
+            </a>
 
-    <header id="header" class="header d-flex align-items-center fixed-top" style="background-color: #0b2341;">    <div class="container-fluid container-xl position-relative d-flex align-items-center justify-content-between">
-
-      <a href="index.html" class="logo d-flex align-items-center">
-        <!-- Uncomment the line below if you also wish to use an image logo -->
-        <!-- <img src="~/assets/img/logo.png" alt=""> -->
-        <h1 class="sitename">SoftLand</h1>
-      </a>
-
-      <nav id="navmenu" class="navmenu">
-        <ul>
-            <li><a asp-page="/Index">Index</a></li>
-        </ul>
-        <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
-      </nav>
-
-    </div>
-  </header>
-
-  <main class="main" style="padding-top: 100px;">
-    @RenderBody()
-  </main>
-
-  <footer id="footer" class="footer dark-background">
-    <div class="container">
-      <h3 class="sitename">SoftLand</h3>
-      <p>Et aut eum quis fuga eos sunt ipsa nihil. Labore corporis magni eligendi fuga maxime saepe commodi placeat.</p>
-      <div class="social-links d-flex justify-content-center">
-        <a href=""><i class="bi bi-twitter-x"></i></a>
-        <a href=""><i class="bi bi-facebook"></i></a>
-        <a href=""><i class="bi bi-instagram"></i></a>
-        <a href=""><i class="bi bi-skype"></i></a>
-        <a href=""><i class="bi bi-linkedin"></i></a>
-      </div>
-      <div class="container">
-        <div class="copyright">
-          <span>Copyright</span> <strong class="px-1 sitename">SoftLand</strong> <span>All Rights Reserved</span>
+            <div class="d-flex align-items-center gap-2">
+                <a class="top-quick-btn" asp-page="/Contact">Contact</a>
+                <a class="top-quick-btn" asp-page="/Events">Events</a>
+                <a class="top-quick-btn" asp-page="/Achievements">Achievements</a>
+            </div>
         </div>
-        <div class="credits">
-          Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a> & <a href="https://foliopage.com">FolioPage</a>
+    </header>
+
+    <!-- Main Navigation Bar matching Wireframes -->
+    <nav class="eurus-navbar">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Home Dropdown -->
+                <div class="dropdown">
+                    <button class="nav-pill-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Home
+                    </button>
+                    <ul class="dropdown-menu shadow-sm">
+                        <li><a class="dropdown-item" asp-page="/Index">Home Overview</a></li>
+                        <li><a class="dropdown-item" asp-page="/TeamMembers">Team Members</a></li>
+                        <li><a class="dropdown-item" asp-page="/TeamHistory">Team History</a></li>
+                        <li><a class="dropdown-item" asp-page="/Sponsors">Sponsors</a></li>
+                        <li><a class="dropdown-item" asp-page="/Gallery">Gallery</a></li>
+                    </ul>
+                </div>
+
+                <a class="nav-pill-btn" asp-page="/Tasks">Task List</a>
+                <a class="nav-pill-btn @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("Subteam") == true ? "active" : "")"
+                   asp-page="/Subteams">Subteams</a>
+                <a class="nav-pill-btn" asp-page="/Timeline">Timeline</a>
+                <a class="nav-pill-btn" asp-page="/Discussions">Discussion Pages</a>
+                <a class="nav-pill-btn @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("Project") == true ? "active" : "")"
+                   asp-page="/Projects">Projects</a>
+            </div>
+
+            <div>
+                <a class="signout-btn" asp-page="/Index">Sign out</a>
+            </div>
         </div>
-      </div>
-    </div>
-  </footer>
+    </nav>
 
-  <!-- Scroll Top -->
-  <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
+    <!-- Main Page Content -->
+    <main class="main flex-grow-1">
+        @RenderBody()
+    </main>
 
-  <!-- Preloader -->
-  <div id="preloader"></div>
+    <!-- EURUS Footer -->
+    <footer class="eurus-footer text-center">
+        <div class="container">
+            <h4 class="fw-bold mb-1">EURUS</h4>
+            <p class="small text-white-50 mb-3">International Small Wind Turbine Competition Team — Zewail City</p>
+            <div class="social-links mb-3">
+                <a href="#"><i class="bi bi-twitter-x"></i></a>
+                <a href="#"><i class="bi bi-facebook"></i></a>
+                <a href="#"><i class="bi bi-instagram"></i></a>
+                <a href="#"><i class="bi bi-linkedin"></i></a>
+            </div>
+            <div class="small text-white-50 border-top border-light border-opacity-10 pt-3">
+                &copy; Copyright <strong>EURUS Zewail City</strong>. All Rights Reserved
+            </div>
+        </div>
+    </footer>
 
-  <!-- Vendor JS Files -->
-  <script src="~/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script src="~/assets/vendor/php-email-form/validate.js"></script>
-  <script src="~/assets/vendor/aos/aos.js"></script>
-  <script src="~/assets/vendor/swiper/swiper-bundle.min.js"></script>
-  <script src="~/assets/vendor/glightbox/js/glightbox.min.js"></script>
+    <!-- Vendor JS Files (نفس مسارات البروجيكت بتاعكم) -->
+    <script src="~/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 
-  <!-- Main JS File -->
-  <script src="~/assets/js/main.js"></script>
-
-  @await RenderSectionAsync("Scripts", required: false)
-
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 
 </html>

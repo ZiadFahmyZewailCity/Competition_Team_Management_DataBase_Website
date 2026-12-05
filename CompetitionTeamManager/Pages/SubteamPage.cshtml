@@ -1,0 +1,181 @@
+﻿@page
+@model CompetitionTeamManager.Pages.SubteamPageModel
+
+@{
+    ViewData["Title"] = "Subteam Page";
+}
+
+<style>
+    .wf-box {
+        background: #FFFFFF;
+        border: 2px solid #475569;
+        border-radius: 10px;
+        padding: 20px;
+    }
+
+    .wf-inner-card {
+        background: #FFFFFF;
+        border: 1.5px solid #64748B;
+        border-radius: 8px;
+        padding: 14px 16px;
+        transition: border-color 0.2s;
+    }
+
+        .wf-inner-card:hover {
+            border-color: var(--eurus-primary);
+        }
+</style>
+
+<div class="container py-4 mb-5">
+
+    @if (!Model.SubteamFound)
+    {
+        <div class="alert alert-warning">
+            @Model.PageMessage
+        </div>
+    }
+    else
+    {
+        var subteam = Model.SubteamDetails.Rows[0];
+
+        <!-- Subteam Title & Description Header -->
+        <div class="mb-4">
+            <h3 class="fw-bold mb-1" style="color: #1E293B;">@subteam["Subteam_Name"]</h3>
+            <p class="text-muted mb-0">@subteam["Subteam_Description"]</p>
+        </div>
+
+        <!-- 3-Column Wireframe Layout -->
+        <div class="row g-4 align-items-stretch">
+
+            <!-- LEFT COLUMN: Docs -->
+            <div class="col-lg-3">
+                <div class="wf-box h-100">
+                    <h4 class="fw-bold text-center mb-4">Docs</h4>
+
+                    @if (Model.Documents.Rows.Count > 0)
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (System.Data.DataRow doc in Model.Documents.Rows)
+                            {
+                                <div class="border-bottom pb-2">
+                                    <div class="fw-semibold text-truncate" style="color: var(--eurus-dark);" title="@doc["Filename"]">
+                                        <i class="bi bi-file-earmark-text me-1"></i> @doc["Filename"]
+                                    </div>
+                                    <div class="small text-muted">
+                                        @doc["Type"] (@doc["Fileformat"]) • @doc["Project_Name"]
+                                    </div>
+                                    <div class="small text-secondary">
+                                        By @doc["UploadedBy"] (@doc["D_Upload_Date_Day"]/@doc["D_Upload_Date_Month"]/@doc["D_Upload_Date_Year"])
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center small mt-4">No documents uploaded yet.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- CENTER COLUMN: Discussion Pages -->
+            <div class="col-lg-5">
+                <div class="wf-box h-100">
+                    <h4 class="fw-bold text-center mb-4">Discussion Pages</h4>
+
+                    @if (Model.DiscussionPages.Rows.Count > 0)
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (System.Data.DataRow discussion in Model.DiscussionPages.Rows)
+                            {
+                                <div class="wf-inner-card">
+                                    <h6 class="fw-bold mb-1" style="color: var(--eurus-dark);">@discussion["title"]</h6>
+                                    <p class="small text-secondary mb-2">@discussion["topic"]</p>
+                                    <div class="small text-muted">
+                                        By @discussion["CreatedBy"] •
+                                        @(discussion["creation_date"] != DBNull.Value
+                                            ? Convert.ToDateTime(discussion["creation_date"]).ToString("dd/MM/yyyy")
+                                            : "")
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center small mt-4">No discussion pages available.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Members Summary (Top) + Activity / Events (Bottom) -->
+            <div class="col-lg-4 d-flex flex-column gap-4">
+
+                <!-- Top Right: Members Icon + Leads & Members List -->
+                <div class="wf-box">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center"
+                             style="width: 54px; height: 54px; background-color: var(--eurus-light); color: var(--eurus-dark);">
+                            <i class="bi bi-people-fill fs-3"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">@Model.Members.Rows.Count Members</h5>
+                            <small class="text-muted">
+                                @if (Model.SubteamLeads.Rows.Count > 0)
+                                {
+                                    <span>Lead: @Model.SubteamLeads.Rows[0]["First_Name"] @Model.SubteamLeads.Rows[0]["Last_Name"]</span>
+                                }
+                                else
+                                {
+                                    <span>No lead assigned</span>
+                                }
+                            </small>
+                        </div>
+                    </div>
+
+                    @if (Model.Members.Rows.Count > 0)
+                    {
+                        <div class="border-top pt-2" style="max-height: 160px; overflow-y: auto;">
+                            @foreach (System.Data.DataRow member in Model.Members.Rows)
+                            {
+                                <div class="d-flex justify-content-between align-items-center py-1 small">
+                                    <span>@member["First_Name"] @member["Last_Name"]</span>
+                                    <span class="badge @(member["Member_Role"].ToString() == "Subteam Lead" ? "bg-info text-dark" : "bg-light text-dark border")">
+                                        @member["Member_Role"]
+                                    </span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <!-- Bottom Right: Activity (Upcoming Events) -->
+                <div class="wf-box flex-grow-1">
+                    <h4 class="fw-bold text-center mb-3">Activity</h4>
+
+                    @if (Model.Events.Rows.Count > 0)
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (System.Data.DataRow ev in Model.Events.Rows)
+                            {
+                                <div class="border-bottom pb-2">
+                                    <div class="fw-semibold" style="color: var(--eurus-dark);">@ev["Event_Title"]</div>
+                                    <div class="small text-muted">@ev["Event_Description"]</div>
+                                    <div class="small text-secondary mt-1">
+                                        <i class="bi bi-calendar-event me-1"></i>
+                                        @ev["Event_Date_Day"]/@ev["Event_Date_Month"]/@ev["Event_Date_Year"]
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center small mt-3">No upcoming activity or events.</p>
+                    }
+                </div>
+
+            </div>
+        </div>
+    }
+</div>
