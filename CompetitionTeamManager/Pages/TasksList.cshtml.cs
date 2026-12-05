@@ -1,25 +1,23 @@
+using CompetitionTeamManager.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Data;
 
 namespace CompetitionTeamManager.Pages
 {
     public class TasksListModel : PageModel
     {
-        private readonly string _connectionString;
-
-        public TasksListModel(IConfiguration configuration)
-        {
-            _connectionString = configuration.GetConnectionString("DefaultConnection") ?? "";
-        }
+        private readonly DB_class _db = new DB_class();
 
         public class SubteamTask
         {
             public int TaskID { get; set; }
             public string Title { get; set; } = string.Empty;
+            public string Description { get; set; } = string.Empty;
+            public string Deliverables { get; set; } = string.Empty;
             public string AssignedTo { get; set; } = string.Empty;
             public string Deadline { get; set; } = string.Empty;
             public string Priority { get; set; } = string.Empty;
@@ -30,6 +28,9 @@ namespace CompetitionTeamManager.Pages
 
         [BindProperty(SupportsGet = true)]
         public int SubteamId { get; set; } = 1;
+
+        [BindProperty]
+        public int EditTaskId { get; set; }
 
         [BindProperty]
         public string NewTitle { get; set; } = string.Empty;
@@ -44,19 +45,31 @@ namespace CompetitionTeamManager.Pages
         public string NewPriority { get; set; } = "Medium";
 
         [BindProperty]
+        public string NewStatus { get; set; } = "Pending";
+
+        [BindProperty]
         public int DueDay { get; set; } = 30;
 
         [BindProperty]
         public int DueMonth { get; set; } = 12;
 
         [BindProperty]
+        public int DueYear { get; set; } = DateTime.Now.Year;
+
+        [BindProperty]
         public int ProjectId { get; set; } = 1;
 
         [BindProperty]
-        public int LeadMemberId { get; set; } = 2;
-
-        [BindProperty]
         public int AssignedMemberId { get; set; } = 2;
+
+        [TempData]
+        public string ErrorMessage { get; set; } = string.Empty;
+
+        public bool IsLeadOrAdmin()
+        {
+            string? role = HttpContext.Session.GetString("UserRole");
+            return role == "Subteam Lead" || role == "Admin";
+        }
 
         public void OnGet()
         {
@@ -65,67 +78,65 @@ namespace CompetitionTeamManager.Pages
 
         public IActionResult OnPostCreateTask()
         {
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            if (!IsLeadOrAdmin())
             {
-                conn.Open();
-                SqlTransaction tx = conn.BeginTransaction();
+                ErrorMessage = "Unauthorized: Only Subteam Leads or Admins can create tasks.";
+                return RedirectToPage(new { SubteamId });
+            }
 
-                try
-                {
-                    string getNextIdSql = "SELECT ISNULL(MAX(Task_ID), 0) + 1 FROM [TASK];";
-                    SqlCommand idCmd = new SqlCommand(getNextIdSql, conn, tx);
-                    int nextTaskId = Convert.ToInt32(idCmd.ExecuteScalar());
+            if (string.IsNullOrWhiteSpace(NewTitle))
+            {
+                ErrorMessage = "Task title is required.";
+                return RedirectToPage(new { SubteamId });
+            }
 
-                    string insertTaskSql = @"
-                        INSERT INTO [TASK] (
-                            Task_ID, Task_Title, Task_Description, Task_Deliverables,
-                            Task_Status, Task_Priority,
-                            T_Start_Date_Day, T_Start_Date_Month, T_Start_Date_Year,
-                            T_Due_Date_Day, T_Due_Date_Month,
-                            Project_ID, Subteam_ID, Lead_Member_ID
-                        )
-                        VALUES (
-                            @Task_ID, @Task_Title, @Task_Description, @Task_Deliverables,
-                            'Pending', @Task_Priority,
-                            @Start_Day, @Start_Month, @Start_Year,
-                            @Due_Day, @Due_Month,
-                            @Project_ID, @Subteam_ID, @Lead_Member_ID
-                        );";
+            try
+            {
+                int leadMemberId = HttpContext.Session.GetInt32("UserID") ?? 2;
+                string priority = string.IsNullOrWhiteSpace(NewPriority) ? "Medium" : NewPriority;
+                int year = DueYear <= 0 ? DateTime.Now.Year : DueYear;
 
-                    SqlCommand cmd = new SqlCommand(insertTaskSql, conn, tx);
-                    cmd.Parameters.AddWithValue("@Task_ID", nextTaskId);
-                    cmd.Parameters.AddWithValue("@Task_Title", NewTitle);
-                    cmd.Parameters.AddWithValue("@Task_Description", (object?)NewDescription ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Task_Deliverables", (object?)NewDeliverables ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@Task_Priority", NewPriority);
-                    cmd.Parameters.AddWithValue("@Start_Day", DateTime.Now.Day);
-                    cmd.Parameters.AddWithValue("@Start_Month", DateTime.Now.Month);
-                    cmd.Parameters.AddWithValue("@Start_Year", DateTime.Now.Year);
-                    cmd.Parameters.AddWithValue("@Due_Day", DueDay);
-                    cmd.Parameters.AddWithValue("@Due_Month", DueMonth);
-                    cmd.Parameters.AddWithValue("@Project_ID", ProjectId);
-                    cmd.Parameters.AddWithValue("@Subteam_ID", SubteamId);
-                    cmd.Parameters.AddWithValue("@Lead_Member_ID", LeadMemberId);
-                    cmd.ExecuteNonQuery();
+                _db.TasksList_CreateTask(
+                    NewTitle, NewDescription, NewDeliverables, priority,
+                    DueDay, DueMonth, year, ProjectId, SubteamId, leadMemberId, AssignedMemberId
+                );
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error creating task: " + ex.Message;
+            }
 
-                    if (AssignedMemberId > 0)
-                    {
-                        string assignSql = @"
-                            INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
-                            VALUES (@Member_ID, @Task_ID);";
-                        SqlCommand assignCmd = new SqlCommand(assignSql, conn, tx);
-                        assignCmd.Parameters.AddWithValue("@Member_ID", AssignedMemberId);
-                        assignCmd.Parameters.AddWithValue("@Task_ID", nextTaskId);
-                        assignCmd.ExecuteNonQuery();
-                    }
+            return RedirectToPage(new { SubteamId });
+        }
 
-                    tx.Commit();
-                }
-                catch
-                {
-                    tx.Rollback();
-                    throw;
-                }
+        public IActionResult OnPostEditTask()
+        {
+            if (!IsLeadOrAdmin())
+            {
+                ErrorMessage = "Unauthorized: Only Subteam Leads or Admins can edit tasks.";
+                return RedirectToPage(new { SubteamId });
+            }
+
+            if (EditTaskId <= 0 || string.IsNullOrWhiteSpace(NewTitle))
+            {
+                ErrorMessage = "Valid Task ID and Title are required to edit a task.";
+                return RedirectToPage(new { SubteamId });
+            }
+
+            try
+            {
+                string priority = string.IsNullOrWhiteSpace(NewPriority) ? "Medium" : NewPriority;
+                string status = string.IsNullOrWhiteSpace(NewStatus) ? "Pending" : NewStatus;
+                int year = DueYear <= 0 ? DateTime.Now.Year : DueYear;
+
+                _db.TasksList_UpdateTask(
+                    EditTaskId, NewTitle, NewDescription, NewDeliverables,
+                    priority, status, DueDay, DueMonth, year, AssignedMemberId
+                );
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error updating task: " + ex.Message;
             }
 
             return RedirectToPage(new { SubteamId });
@@ -133,17 +144,19 @@ namespace CompetitionTeamManager.Pages
 
         public IActionResult OnPostDeleteTask(int taskId)
         {
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            if (!IsLeadOrAdmin())
             {
-                conn.Open();
-                string query = @"
-                    DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @Task_ID;
-                    DELETE FROM [TASK_DOCUMENT]        WHERE Task_ID = @Task_ID;
-                    DELETE FROM [TASK]                 WHERE Task_ID = @Task_ID;";
+                ErrorMessage = "Unauthorized: Only Subteam Leads or Admins can delete tasks.";
+                return RedirectToPage(new { SubteamId });
+            }
 
-                SqlCommand cmd = new SqlCommand(query, conn);
-                cmd.Parameters.AddWithValue("@Task_ID", taskId);
-                cmd.ExecuteNonQuery();
+            try
+            {
+                _db.TasksList_DeleteTask(taskId);
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error deleting task: " + ex.Message;
             }
 
             return RedirectToPage(new { SubteamId });
@@ -152,45 +165,31 @@ namespace CompetitionTeamManager.Pages
         private void LoadSubteamTasks()
         {
             SubteamTasks.Clear();
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            try
             {
-                string query = @"
-                    SELECT
-                        T.Task_ID,
-                        T.Task_Title,
-                        T.Task_Status,
-                        T.Task_Priority,
-                        T.T_Due_Date_Day,
-                        T.T_Due_Date_Month,
-                        ISNULL(U.First_Name + ' ' + U.Last_Name, 'Unassigned') AS AssignedTo
-                    FROM [TASK] T
-                    LEFT JOIN [MEMBER_WORKS_ON_TASK] MWT ON T.Task_ID     = MWT.Task_ID
-                    LEFT JOIN [User] U                   ON MWT.Member_ID = U.UserID
-                    WHERE T.Subteam_ID = @Subteam_ID
-                    ORDER BY T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
-
-                SqlCommand cmd = new SqlCommand(query, conn);
-                cmd.Parameters.AddWithValue("@Subteam_ID", SubteamId);
-
-                conn.Open();
-                using (SqlDataReader reader = cmd.ExecuteReader())
+                DataTable dt = _db.TasksList_GetBySubteam(SubteamId);
+                foreach (DataRow row in dt.Rows)
                 {
-                    while (reader.Read())
-                    {
-                        string day = reader["T_Due_Date_Day"]?.ToString() ?? "--";
-                        string month = reader["T_Due_Date_Month"]?.ToString() ?? "--";
+                    string day = row["T_Due_Date_Day"] == DBNull.Value ? "--" : row["T_Due_Date_Day"].ToString()!;
+                    string month = row["T_Due_Date_Month"] == DBNull.Value ? "--" : row["T_Due_Date_Month"].ToString()!;
+                    string year = row["T_Due_Date_Year"] == DBNull.Value ? "" : $"/{row["T_Due_Date_Year"]}";
 
-                        SubteamTasks.Add(new SubteamTask
-                        {
-                            TaskID = Convert.ToInt32(reader["Task_ID"]),
-                            Title = reader["Task_Title"].ToString() ?? "",
-                            AssignedTo = reader["AssignedTo"].ToString() ?? "Unassigned",
-                            Deadline = $"{day}/{month}",
-                            Priority = reader["Task_Priority"]?.ToString() ?? "Medium",
-                            Status = reader["Task_Status"]?.ToString() ?? "Pending"
-                        });
-                    }
+                    SubteamTasks.Add(new SubteamTask
+                    {
+                        TaskID = Convert.ToInt32(row["Task_ID"]),
+                        Title = row["Task_Title"].ToString() ?? "",
+                        Description = row["Task_Description"]?.ToString() ?? "",
+                        Deliverables = row["Task_Deliverables"]?.ToString() ?? "",
+                        AssignedTo = row["AssignedTo"].ToString() ?? "Unassigned",
+                        Deadline = (day == "--" && month == "--") ? "N/A" : $"{day}/{month}{year}",
+                        Priority = row["Task_Priority"]?.ToString() ?? "Medium",
+                        Status = row["Task_Status"]?.ToString() ?? "Pending"
+                    });
                 }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error loading subteam tasks: " + ex.Message;
             }
         }
     }

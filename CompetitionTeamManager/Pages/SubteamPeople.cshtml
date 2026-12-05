@@ -6,23 +6,27 @@
 }
 
 <div class="container mt-4">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
 
-    <h2>Subteam People</h2>
-    <p>Manage and view all subteam members.</p>
+    <h2>Subteam People (Subteam Leadership)</h2>
+    <p>View and manage the Subteam Lead assigned to this subteam.</p>
 
     <div class="stats-container">
         <div class="stat-card">
-            <h3>Total Members</h3>
+            <h3>Assigned Leads</h3>
             <p id="totalCount">@Model.Members.Count</p>
         </div>
 
         <div class="stat-card">
-            <h3>Active Members</h3>
+            <h3>Active</h3>
             <p id="activeCount">@Model.Members.Count(m => m.IsActive)</p>
         </div>
 
         <div class="stat-card">
-            <h3>Inactive Members</h3>
+            <h3>Inactive</h3>
             <p id="inactiveCount">@Model.Members.Count(m => !m.IsActive)</p>
         </div>
     </div>
@@ -31,12 +35,15 @@
         <input type="text"
                id="searchInput"
                onkeyup="filterMembers()"
-               placeholder="Search members by name, email or major..." />
+               placeholder="Search by name, email or major..." />
     </div>
 
-    <button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#addMemberModal">
-        + Add Member
-    </button>
+    @if (Model.IsAdmin)
+    {
+        <button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+            + Assign / Change Subteam Lead
+        </button>
+    }
 
     <table class="table table-bordered table-striped" id="membersTable">
         <thead>
@@ -67,13 +74,20 @@
                             <span class="badge bg-secondary">Inactive</span>
                         }
                     </td>
-                    <td>
-                        <button class="btn btn-sm btn-info" onclick="viewMember(this)">
+                    <td class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-info text-white" onclick="viewMember(this)">
                             View
                         </button>
-                        <button class="btn btn-sm btn-danger" onclick="removeMember(this)">
-                            Remove
-                        </button>
+                        @if (Model.IsAdmin)
+                        {
+                            <form method="post" asp-page-handler="RemoveMember" asp-route-memberId="@member.UserID" class="d-inline"
+                                  onsubmit="return confirm('Are you sure you want to remove this Subteam Lead?');">
+                                <input type="hidden" asp-for="SubteamId" />
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    Remove
+                                </button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }
@@ -81,51 +95,36 @@
     </table>
 </div>
 
+<!-- Assign / Edit Subteam Lead Modal (Admin Only) -->
 <div class="modal fade" id="addMemberModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content">
+        <form method="post" asp-page-handler="AddMember" class="modal-content">
+            <input type="hidden" asp-for="SubteamId" />
             <div class="modal-header">
-                <h5 class="modal-title">Add New Member</h5>
+                <h5 class="modal-title">Assign / Change Subteam Lead</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">User ID</label>
-                    <input type="number" id="newId" class="form-control" placeholder="e.g. 105" />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Full Name</label>
-                    <input type="text" id="newName" class="form-control" placeholder="e.g. Nour Tarek" />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Email</label>
-                    <input type="email" id="newEmail" class="form-control" placeholder="e.g. nour@gmail.com" />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Major</label>
-                    <input type="text" id="newMajor" class="form-control" placeholder="e.g. CIE" />
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Status</label>
-                    <select id="newStatus" class="form-select">
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                    </select>
+                    <label class="form-label">Member User ID</label>
+                    <input type="number" asp-for="MemberIdInput" class="form-control" placeholder="e.g. 2" min="1" required />
+                    <small class="text-muted">Enter an existing Member ID to assign as the Subteam Lead.</small>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="addMember()">Add to Subteam</button>
+                <button type="submit" class="btn btn-primary">Save Subteam Lead</button>
             </div>
-        </div>
+        </form>
     </div>
 </div>
 
+<!-- View Details Modal -->
 <div class="modal fade" id="viewMemberModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Member Details</h5>
+                <h5 class="modal-title">Subteam Lead Details</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="memberDetailsBody">
@@ -139,7 +138,6 @@
 
 @section Scripts {
     <script>
-        // 1. Search Function
         function filterMembers() {
             const input = document.getElementById("searchInput").value.toLowerCase();
             const rows = document.querySelectorAll("#membersBody tr");
@@ -150,7 +148,6 @@
             });
         }
 
-        // 2. View Member Details
         function viewMember(btn) {
             const row = btn.closest("tr");
             const cells = row.querySelectorAll("td");
@@ -165,76 +162,6 @@
 
             const modal = new bootstrap.Modal(document.getElementById('viewMemberModal'));
             modal.show();
-        }
-
-        // 3. Remove Member
-        function removeMember(btn) {
-            if (confirm("Are you sure you want to remove this member from the subteam?")) {
-                const row = btn.closest("tr");
-                row.remove();
-                updateStats();
-            }
-        }
-
-        // 4. Add New Member
-        function addMember() {
-            const id = document.getElementById("newId").value.trim();
-            const name = document.getElementById("newName").value.trim();
-            const email = document.getElementById("newEmail").value.trim();
-            const major = document.getElementById("newMajor").value.trim();
-            const status = document.getElementById("newStatus").value;
-
-            if (!id || !name || !email || !major) {
-                alert("Please fill in all fields.");
-                return;
-            }
-
-            const badgeClass = status === "Active" ? "bg-success" : "bg-secondary";
-            const tbody = document.getElementById("membersBody");
-
-            const newRow = `
-                <tr>
-                    <td>${id}</td>
-                    <td>${name}</td>
-                    <td>${email}</td>
-                    <td>${major}</td>
-                    <td><span class="badge ${badgeClass}">${status}</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-info" onclick="viewMember(this)">View</button>
-                        <button class="btn btn-sm btn-danger" onclick="removeMember(this)">Remove</button>
-                    </td>
-                </tr>
-            `;
-
-            tbody.insertAdjacentHTML("beforeend", newRow);
-            updateStats();
-
-            // Clear inputs and close modal
-            document.getElementById("newId").value = "";
-            document.getElementById("newName").value = "";
-            document.getElementById("newEmail").value = "";
-            document.getElementById("newMajor").value = "";
-
-            const modalEl = document.getElementById('addMemberModal');
-            const modal = bootstrap.Modal.getInstance(modalEl);
-            modal.hide();
-        }
-
-        // 5. Update Statistics Cards Dynamically
-        function updateStats() {
-            const rows = document.querySelectorAll("#membersBody tr");
-            let active = 0;
-            let inactive = 0;
-
-            rows.forEach(row => {
-                const statusText = row.cells[4].innerText.trim();
-                if (statusText === "Active") active++;
-                else inactive++;
-            });
-
-            document.getElementById("totalCount").innerText = rows.length;
-            document.getElementById("activeCount").innerText = active;
-            document.getElementById("inactiveCount").innerText = inactive;
         }
     </script>
 }

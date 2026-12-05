@@ -108,11 +108,14 @@
 </style>
 
 <div class="container tasks-container mt-4">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
 
     <h2>My Assigned Tasks</h2>
     <p class="tasks-subtitle">Track your assigned tasks, deadlines, and current progress.</p>
 
-   
     <div class="stats-container">
         <div class="stat-card">
             <h3>Total Tasks</h3>
@@ -135,7 +138,6 @@
         </div>
     </div>
 
- 
     <div class="filter-bar">
         <input type="text"
                id="taskSearchInput"
@@ -150,7 +152,6 @@
         </select>
     </div>
 
-  
     <table class="table table-bordered table-striped">
         <thead>
             <tr>
@@ -200,7 +201,7 @@
                         }
                     </td>
                     <td>
-                        <a href="/Task?id=@task.TaskID" class="btn btn-sm btn-primary">
+                        <a href="/Task?TaskId=@task.TaskID" class="btn btn-sm btn-primary">
                             Open Task
                         </a>
                     </td>
@@ -208,7 +209,6 @@
             }
         </tbody>
     </table>
-
 </div>
 
 @section Scripts {

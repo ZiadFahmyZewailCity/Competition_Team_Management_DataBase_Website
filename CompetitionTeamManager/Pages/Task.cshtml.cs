@@ -1,24 +1,21 @@
+using CompetitionTeamManager.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Data;
 
 namespace CompetitionTeamManager.Pages
 {
     public class TaskModel : PageModel
     {
-        private readonly string _connectionString;
-
-        public TaskModel(IConfiguration configuration)
-        {
-            _connectionString = configuration.GetConnectionString("DefaultConnection") ?? "";
-        }
+        private readonly DB_class _db = new DB_class();
 
         public class TaskDetailInfo
         {
             public int TaskID { get; set; }
+            public int SubteamID { get; set; }
             public string Title { get; set; } = string.Empty;
             public string Description { get; set; } = string.Empty;
             public string Deliverables { get; set; } = string.Empty;
@@ -51,6 +48,8 @@ namespace CompetitionTeamManager.Pages
             public string Status { get; set; } = string.Empty;
             public string RequestedBy { get; set; } = string.Empty;
             public string Date { get; set; } = string.Empty;
+            public string Response { get; set; } = string.Empty;
+            public string ResponseDate { get; set; } = string.Empty;
         }
 
         public TaskDetailInfo CurrentTask { get; set; } = new TaskDetailInfo();
@@ -60,8 +59,7 @@ namespace CompetitionTeamManager.Pages
         [BindProperty(SupportsGet = true)]
         public int TaskId { get; set; } = 1;
 
-        [BindProperty(SupportsGet = true)]
-        public int MemberId { get; set; } = 2;
+        public int MemberId { get; set; }
 
         [BindProperty]
         public string NewStatus { get; set; } = string.Empty;
@@ -78,8 +76,23 @@ namespace CompetitionTeamManager.Pages
         [BindProperty]
         public string RequestDescription { get; set; } = string.Empty;
 
+        [BindProperty]
+        public string DiscussionTitle { get; set; } = string.Empty;
+
+        [BindProperty]
+        public string DiscussionDescription { get; set; } = string.Empty;
+
+        [TempData]
+        public string ErrorMessage { get; set; } = string.Empty;
+
+        private int GetCurrentUserId()
+        {
+            return HttpContext.Session.GetInt32("UserID") ?? 2;
+        }
+
         public void OnGet()
         {
+            MemberId = GetCurrentUserId();
             LoadTaskDetails();
             LoadSubmissions();
             LoadAssistanceRequests();
@@ -87,235 +100,190 @@ namespace CompetitionTeamManager.Pages
 
         public IActionResult OnPostUpdateStatus()
         {
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            if (string.IsNullOrWhiteSpace(NewStatus))
             {
-                string query = "UPDATE [TASK] SET Task_Status = @Task_Status WHERE Task_ID = @Task_ID;";
-                SqlCommand cmd = new SqlCommand(query, conn);
-                cmd.Parameters.AddWithValue("@Task_Status", NewStatus);
-                cmd.Parameters.AddWithValue("@Task_ID", TaskId);
-
-                conn.Open();
-                cmd.ExecuteNonQuery();
+                ErrorMessage = "Status cannot be empty.";
+                return RedirectToPage(new { TaskId });
             }
 
-            return RedirectToPage(new { TaskId, MemberId });
+            try
+            {
+                _db.Task_UpdateStatus(TaskId, NewStatus);
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error updating status: " + ex.Message;
+            }
+
+            return RedirectToPage(new { TaskId });
         }
 
         public IActionResult OnPostSubmitDocument()
         {
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            if (string.IsNullOrWhiteSpace(FileNameInput))
             {
-                conn.Open();
-                SqlTransaction tx = conn.BeginTransaction();
-
-                try
-                {
-                    SqlCommand idCmd = new SqlCommand("SELECT ISNULL(MAX(Document_ID), 0) + 1 FROM [DOCUMENT];", conn, tx);
-                    int nextDocId = Convert.ToInt32(idCmd.ExecuteScalar());
-
-                    string insertDoc = @"
-                        INSERT INTO [DOCUMENT] (
-                            Document_ID, Document_Filename, Document_FilePath, Document_Type,
-                            Document_Fileformat, D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year, [User_ID]
-                        )
-                        VALUES (
-                            @Doc_ID, @Filename, @FilePath, 'Submission',
-                            @Format, @Day, @Month, @Year, @User_ID
-                        );";
-
-                    string ext = FileNameInput.Contains('.')
-                        ? FileNameInput.Substring(FileNameInput.LastIndexOf('.') + 1)
-                        : "file";
-
-                    SqlCommand docCmd = new SqlCommand(insertDoc, conn, tx);
-                    docCmd.Parameters.AddWithValue("@Doc_ID", nextDocId);
-                    docCmd.Parameters.AddWithValue("@Filename", FileNameInput);
-                    docCmd.Parameters.AddWithValue("@FilePath", string.IsNullOrWhiteSpace(FilePathInput) ? $"/submissions/{FileNameInput}" : FilePathInput);
-                    docCmd.Parameters.AddWithValue("@Format", ext);
-                    docCmd.Parameters.AddWithValue("@Day", DateTime.Now.Day);
-                    docCmd.Parameters.AddWithValue("@Month", DateTime.Now.Month);
-                    docCmd.Parameters.AddWithValue("@Year", DateTime.Now.Year);
-                    docCmd.Parameters.AddWithValue("@User_ID", MemberId);
-                    docCmd.ExecuteNonQuery();
-
-                    SqlCommand linkCmd = new SqlCommand("INSERT INTO [TASK_DOCUMENT] (Task_ID, Document_ID) VALUES (@Task_ID, @Doc_ID);", conn, tx);
-                    linkCmd.Parameters.AddWithValue("@Task_ID", TaskId);
-                    linkCmd.Parameters.AddWithValue("@Doc_ID", nextDocId);
-                    linkCmd.ExecuteNonQuery();
-
-                    tx.Commit();
-                }
-                catch
-                {
-                    tx.Rollback();
-                    throw;
-                }
+                ErrorMessage = "File name is required before submitting.";
+                return RedirectToPage(new { TaskId });
             }
 
-            return RedirectToPage(new { TaskId, MemberId });
+            try
+            {
+                int currentUserId = GetCurrentUserId();
+                _db.Task_SubmitDocument(TaskId, currentUserId, FileNameInput, FilePathInput);
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error submitting document: " + ex.Message;
+            }
+
+            return RedirectToPage(new { TaskId });
         }
 
         public IActionResult OnPostRequestHelp()
         {
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            if (string.IsNullOrWhiteSpace(RequestTitle))
             {
-                conn.Open();
-                SqlCommand idCmd = new SqlCommand("SELECT ISNULL(MAX(Request_ID), 0) + 1 FROM [ASSISTANCE_REQUEST];", conn);
-                int nextRequestId = Convert.ToInt32(idCmd.ExecuteScalar());
-
-                string query = @"
-                    INSERT INTO [ASSISTANCE_REQUEST] (Request_ID, Title, Status, feedback_date, Description, UserID)
-                    VALUES (@Request_ID, @Title, 'Pending', GETDATE(), @Description, @UserID);";
-
-                SqlCommand cmd = new SqlCommand(query, conn);
-                cmd.Parameters.AddWithValue("@Request_ID", nextRequestId);
-                cmd.Parameters.AddWithValue("@Title", RequestTitle);
-                cmd.Parameters.AddWithValue("@Description", string.IsNullOrWhiteSpace(RequestDescription) ? RequestTitle : RequestDescription);
-                cmd.Parameters.AddWithValue("@UserID", MemberId);
-                cmd.ExecuteNonQuery();
+                ErrorMessage = "Request title is required.";
+                return RedirectToPage(new { TaskId });
             }
 
-            return RedirectToPage(new { TaskId, MemberId });
+            try
+            {
+                int currentUserId = GetCurrentUserId();
+                _db.Task_RequestAssistance(TaskId, currentUserId, RequestTitle, RequestDescription);
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error requesting help: " + ex.Message;
+            }
+
+            return RedirectToPage(new { TaskId });
+        }
+
+        public IActionResult OnPostCreateDiscussion()
+        {
+            if (string.IsNullOrWhiteSpace(DiscussionTitle))
+            {
+                ErrorMessage = "Discussion title is required.";
+                return RedirectToPage(new { TaskId });
+            }
+
+            try
+            {
+                int currentUserId = GetCurrentUserId();
+                int discId = _db.Task_CreateDiscussion(TaskId, currentUserId, DiscussionTitle, DiscussionDescription);
+                if (discId > 0)
+                {
+                    return RedirectToPage("/Discussion", new { DiscussionId = discId });
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error creating discussion page: " + ex.Message;
+            }
+
+            return RedirectToPage(new { TaskId });
         }
 
         private void LoadTaskDetails()
         {
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            try
             {
-                string query = @"
-                    SELECT
-                        T.Task_ID,
-                        T.Task_Title,
-                        T.Task_Description,
-                        T.Task_Deliverables,
-                        T.Task_Status,
-                        T.Task_Priority,
-                        T.T_Start_Date_Day,
-                        T.T_Start_Date_Month,
-                        T.T_Start_Date_Year,
-                        T.T_Due_Date_Day,
-                        T.T_Due_Date_Month,
-                        P.Project_Name,
-                        S.Subteam_Name,
-                        ISNULL(L.First_Name + ' ' + L.Last_Name, 'N/A') AS AssignedByLead
-                    FROM [TASK] T
-                    JOIN [PROJECT] P   ON T.Project_ID     = P.Project_ID
-                    JOIN [SUBTEAM] S   ON T.Subteam_ID     = S.Subteam_ID
-                    LEFT JOIN [User] L ON T.Lead_Member_ID = L.UserID
-                    WHERE T.Task_ID = @Task_ID;";
-
-                SqlCommand cmd = new SqlCommand(query, conn);
-                cmd.Parameters.AddWithValue("@Task_ID", TaskId);
-
-                conn.Open();
-                using (SqlDataReader reader = cmd.ExecuteReader())
+                DataTable dt = _db.Task_GetDetails(TaskId);
+                if (dt.Rows.Count > 0)
                 {
-                    if (reader.Read())
+                    DataRow row = dt.Rows[0];
+
+                    string startDate = (row["T_Start_Date_Day"] == DBNull.Value || row["T_Start_Date_Month"] == DBNull.Value || row["T_Start_Date_Year"] == DBNull.Value)
+                        ? "N/A"
+                        : $"{row["T_Start_Date_Day"]}/{row["T_Start_Date_Month"]}/{row["T_Start_Date_Year"]}";
+
+                    string dueDate = (row["T_Due_Date_Day"] == DBNull.Value || row["T_Due_Date_Month"] == DBNull.Value)
+                        ? "N/A"
+                        : $"{row["T_Due_Date_Day"]}/{row["T_Due_Date_Month"]}" + (row["T_Due_Date_Year"] == DBNull.Value ? "" : $"/{row["T_Due_Date_Year"]}");
+
+                    CurrentTask = new TaskDetailInfo
                     {
-                        CurrentTask = new TaskDetailInfo
-                        {
-                            TaskID = Convert.ToInt32(reader["Task_ID"]),
-                            Title = reader["Task_Title"].ToString() ?? "",
-                            Description = reader["Task_Description"]?.ToString() ?? "",
-                            Deliverables = reader["Task_Deliverables"]?.ToString() ?? "",
-                            Status = reader["Task_Status"]?.ToString() ?? "Pending",
-                            Priority = reader["Task_Priority"]?.ToString() ?? "Medium",
-                            StartDate = $"{reader["T_Start_Date_Day"]}/{reader["T_Start_Date_Month"]}/{reader["T_Start_Date_Year"]}",
-                            DueDate = $"{reader["T_Due_Date_Day"]}/{reader["T_Due_Date_Month"]}",
-                            ProjectName = reader["Project_Name"].ToString() ?? "",
-                            SubteamName = reader["Subteam_Name"].ToString() ?? "",
-                            AssignedByLead = reader["AssignedByLead"].ToString() ?? "N/A"
-                        };
-                    }
+                        TaskID = Convert.ToInt32(row["Task_ID"]),
+                        SubteamID = Convert.ToInt32(row["Subteam_ID"]),
+                        Title = row["Task_Title"].ToString() ?? "",
+                        Description = row["Task_Description"]?.ToString() ?? "",
+                        Deliverables = row["Task_Deliverables"]?.ToString() ?? "",
+                        Status = row["Task_Status"]?.ToString() ?? "Pending",
+                        Priority = row["Task_Priority"]?.ToString() ?? "Medium",
+                        StartDate = startDate,
+                        DueDate = dueDate,
+                        ProjectName = row["Project_Name"].ToString() ?? "",
+                        SubteamName = row["Subteam_Name"].ToString() ?? "",
+                        AssignedByLead = row["AssignedByLead"].ToString() ?? "N/A"
+                    };
                 }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error loading task details: " + ex.Message;
             }
         }
 
         private void LoadSubmissions()
         {
             Submissions.Clear();
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            try
             {
-                string query = @"
-                    SELECT
-                        D.Document_ID,
-                        D.Document_Filename,
-                        D.Document_FilePath,
-                        D.D_Upload_Date_Day,
-                        D.D_Upload_Date_Month,
-                        D.D_Upload_Date_Year,
-                        F.Feedback_ID,
-                        F.Comment,
-                        F.Rating,
-                        ISNULL(U.First_Name + ' ' + U.Last_Name, '') AS ReviewedBy
-                    FROM [TASK_DOCUMENT] TD
-                    JOIN [DOCUMENT] D      ON TD.Document_ID = D.Document_ID
-                    LEFT JOIN [FEEDBACK] F ON D.Document_ID  = F.Document_ID
-                    LEFT JOIN [User] U     ON F.UserID       = U.UserID
-                    WHERE TD.Task_ID = @Task_ID;";
-
-                SqlCommand cmd = new SqlCommand(query, conn);
-                cmd.Parameters.AddWithValue("@Task_ID", TaskId);
-
-                conn.Open();
-                using (SqlDataReader reader = cmd.ExecuteReader())
+                DataTable dt = _db.Task_GetSubmissions(TaskId);
+                foreach (DataRow row in dt.Rows)
                 {
-                    while (reader.Read())
+                    string uploadDate = (row["D_Upload_Date_Day"] == DBNull.Value || row["D_Upload_Date_Month"] == DBNull.Value || row["D_Upload_Date_Year"] == DBNull.Value)
+                        ? "N/A"
+                        : $"{row["D_Upload_Date_Day"]}/{row["D_Upload_Date_Month"]}/{row["D_Upload_Date_Year"]}";
+
+                    Submissions.Add(new SubmissionItem
                     {
-                        Submissions.Add(new SubmissionItem
-                        {
-                            DocumentID = Convert.ToInt32(reader["Document_ID"]),
-                            Filename = reader["Document_Filename"].ToString() ?? "",
-                            FilePath = reader["Document_FilePath"]?.ToString() ?? "",
-                            UploadDate = $"{reader["D_Upload_Date_Day"]}/{reader["D_Upload_Date_Month"]}/{reader["D_Upload_Date_Year"]}",
-                            FeedbackID = reader["Feedback_ID"] == DBNull.Value ? null : Convert.ToInt32(reader["Feedback_ID"]),
-                            Comment = reader["Comment"]?.ToString() ?? "",
-                            Rating = reader["Rating"] == DBNull.Value ? null : Convert.ToInt32(reader["Rating"]),
-                            ReviewedBy = reader["ReviewedBy"]?.ToString() ?? ""
-                        });
-                    }
+                        DocumentID = Convert.ToInt32(row["Document_ID"]),
+                        Filename = row["Document_Filename"].ToString() ?? "",
+                        FilePath = row["Document_FilePath"]?.ToString() ?? "",
+                        UploadDate = uploadDate,
+                        FeedbackID = row["Feedback_ID"] == DBNull.Value ? null : Convert.ToInt32(row["Feedback_ID"]),
+                        Comment = row["Comment"]?.ToString() ?? "",
+                        Rating = row["Rating"] == DBNull.Value ? null : Convert.ToInt32(row["Rating"]),
+                        ReviewedBy = row["ReviewedBy"]?.ToString() ?? ""
+                    });
                 }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error loading submissions: " + ex.Message;
             }
         }
 
         private void LoadAssistanceRequests()
         {
             AssistanceRequests.Clear();
-            using (SqlConnection conn = new SqlConnection(_connectionString))
+            try
             {
-                string query = @"
-                    SELECT
-                        AR.Request_ID,
-                        AR.Title,
-                        AR.Description,
-                        AR.Status,
-                        AR.feedback_date,
-                        U.First_Name + ' ' + U.Last_Name AS RequestedBy
-                    FROM [ASSISTANCE_REQUEST] AR
-                    JOIN [User] U ON AR.UserID = U.UserID
-                    WHERE AR.UserID = @Member_ID;";
-
-                SqlCommand cmd = new SqlCommand(query, conn);
-                cmd.Parameters.AddWithValue("@Member_ID", MemberId);
-
-                conn.Open();
-                using (SqlDataReader reader = cmd.ExecuteReader())
+                DataTable dt = _db.Task_GetAssistanceRequests(TaskId);
+                foreach (DataRow row in dt.Rows)
                 {
-                    while (reader.Read())
+                    AssistanceRequests.Add(new AssistanceItem
                     {
-                        AssistanceRequests.Add(new AssistanceItem
-                        {
-                            RequestID = Convert.ToInt32(reader["Request_ID"]),
-                            Title = reader["Title"]?.ToString() ?? "",
-                            Description = reader["Description"]?.ToString() ?? "",
-                            Status = reader["Status"]?.ToString() ?? "Pending",
-                            RequestedBy = reader["RequestedBy"]?.ToString() ?? "",
-                            Date = reader["feedback_date"] == DBNull.Value
-                                ? "N/A"
-                                : Convert.ToDateTime(reader["feedback_date"]).ToString("yyyy-MM-dd")
-                        });
-                    }
+                        RequestID = Convert.ToInt32(row["Request_ID"]),
+                        Title = row["Title"]?.ToString() ?? "",
+                        Description = row["Description"]?.ToString() ?? "",
+                        Status = row["Status"]?.ToString() ?? "Pending",
+                        RequestedBy = row["RequestedBy"]?.ToString() ?? "",
+                        Date = row["feedback_date"] == DBNull.Value
+                            ? "N/A"
+                            : Convert.ToDateTime(row["feedback_date"]).ToString("yyyy-MM-dd"),
+                        Response = row["Response"]?.ToString() ?? "",
+                        ResponseDate = row["Response_Date"] == DBNull.Value
+                            ? ""
+                            : Convert.ToDateTime(row["Response_Date"]).ToString("yyyy-MM-dd")
+                    });
                 }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Error loading assistance requests: " + ex.Message;
             }
         }
     }
