@@ -13,11 +13,26 @@
             <div class="row g-4">
                 @foreach (System.Data.DataRow p in Model.Photos.Rows)
                 {
+                    string filePath = "";
+                    if (p["Document_FilePath"] != DBNull.Value)
+                    {
+                        filePath = p["Document_FilePath"].ToString();
+                    }
+
                     <div class="col-sm-6 col-lg-4">
                         <div class="card h-100 shadow-sm border-0">
-                            <img src="@p["Document_FilePath"]" 
-                                 alt="@p["Document_Filename"]"
-                                 style="width:100% !important; height:auto !important; max-height:none !important; object-fit:contain !important;" />
+                            @if (!string.IsNullOrWhiteSpace(filePath))
+                            {
+                                <img src="@filePath"
+                                     alt="@p["Document_Filename"]"
+                                     style="width:100% !important; height:auto !important; max-height:none !important; object-fit:contain !important;" />
+                            }
+                            else
+                            {
+                                <div class="d-flex align-items-center justify-content-center bg-light text-muted" style="height: 220px;">
+                                    <span><i class="bi bi-image"></i> No image path provided</span>
+                                </div>
+                            }
                             <div class="card-body">
                                 <h6 class="card-title mb-1">@p["Document_Filename"]</h6>
                                 <small class="text-muted">

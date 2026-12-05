@@ -11,22 +11,25 @@
         @if (Model.TeamInfo.Rows.Count > 0)
         {
             var team = Model.TeamInfo.Rows[0];
+           string address = team["Address"] == DBNull.Value || string.IsNullOrWhiteSpace(team["Address"].ToString()) ? "Not provided" : team["Address"].ToString();
+            string email   = team["Email"]   == DBNull.Value || string.IsNullOrWhiteSpace(team["Email"].ToString())   ? "Not provided" : team["Email"].ToString();
+            string phone   = team["Phone"]   == DBNull.Value || string.IsNullOrWhiteSpace(team["Phone"].ToString())   ? "Not provided" : team["Phone"].ToString();
 
             <h5 class="mb-4">@team["Team_Name"]</h5>
 
             <div class="mb-4">
                 <h6><i class="bi bi-geo-alt"></i> Address</h6>
-                <p>@team["Address"]</p>
+                <p>@address</p>
             </div>
 
             <div class="mb-4">
                 <h6><i class="bi bi-envelope"></i> Email</h6>
-                <p>@team["Email"]</p>
+                <p>@email</p>
             </div>
 
             <div class="mb-4">
                 <h6><i class="bi bi-telephone"></i> Phone</h6>
-                <p>@team["Phone"]</p>
+                <p>@phone</p>
             </div>
         }
         else

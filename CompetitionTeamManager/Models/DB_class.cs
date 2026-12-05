@@ -180,12 +180,17 @@ namespace CompetitionTeamManager.Models
                     U.UserID,
                     U.First_Name,
                     U.Last_Name,
-                    S.Subteam_Name,
-                    (SELECT STRING_AGG(P.Project_Name, ', ')
-                     FROM [SUBTEAM_WORKS_ON_PROJECT] W
-                     JOIN [PROJECT] P ON W.Project_ID = P.Project_ID
-                     WHERE W.Subteam_ID = S.Subteam_ID
-                       AND P.Project_IsVisible = 1) AS Projects
+                    ISNULL(STRING_AGG(S.Subteam_Name, ', '), 'Unassigned') AS Subteam_Name,
+                    ISNULL((
+                        SELECT STRING_AGG(P.Project_Name, ', ')
+                        FROM [PROJECT] P
+                        WHERE P.Project_IsVisible = 1
+                          AND P.Project_ID IN (
+                              SELECT W.Project_ID
+                              FROM [BELONGS_TO] B2
+                              JOIN [SUBTEAM_WORKS_ON_PROJECT] W ON B2.Subteam_ID = W.Subteam_ID
+                              WHERE B2.Member_ID = U.UserID)
+                    ), 'None') AS Projects
                 FROM [User] U
                 JOIN [MEMBER] M          ON U.UserID     = M.UserID
                 LEFT JOIN [BELONGS_TO] B ON M.UserID     = B.Member_ID
@@ -198,6 +203,7 @@ namespace CompetitionTeamManager.Models
                      OR (@SearchBy = 'subteam'
                          AND S.Subteam_Name LIKE '%' + @SearchTerm + '%')
                   )
+                GROUP BY U.UserID, U.First_Name, U.Last_Name
                 ORDER BY U.First_Name, U.Last_Name;";
             try
             {

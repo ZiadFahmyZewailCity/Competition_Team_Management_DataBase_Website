@@ -34,8 +34,7 @@
                                     <td>
                                         @foreach (System.Data.DataRow e in Model.AllEvents.Rows)
                                         {
-                                            if (((DateTime)e["Event_Date"]).Date == day)
-                                            {
+                                            if (e["Event_Date"] != DBNull.Value && ((DateTime)e["Event_Date"]).Date == day)                                            {
                                                 <div class="small p-1 mb-1 rounded text-white"
                                                      style="background-color:#2bb3c0;">@e["Event_Title"]</div>
                                             }
@@ -59,7 +58,7 @@
                             <div class="card-body">
                                 <h6 class="card-title mb-1">@e["Event_Title"]</h6>
                                 <small class="text-muted d-block mb-2">
-                                    @(((DateTime)e["Event_Date"]).ToString("dddd, d MMM yyyy"))
+                                                                      @(e["Event_Date"] != DBNull.Value ? ((DateTime)e["Event_Date"]).ToString("dddd, d MMM yyyy") : "Date TBD")
                                 </small>
                                 <p class="card-text small mb-0">@e["Event_Description"]</p>
                             </div>

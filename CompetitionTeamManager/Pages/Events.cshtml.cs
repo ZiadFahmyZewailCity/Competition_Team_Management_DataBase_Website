@@ -29,7 +29,7 @@ namespace CompetitionTeamManager.Pages
             // events from today onwards
             foreach (DataRow row in AllEvents.Rows)
             {
-                if ((DateTime)row["Event_Date"] >= today)
+                if (row["Event_Date"] == DBNull.Value || (DateTime)row["Event_Date"] >= today)
                     Upcoming.Add(row);
             }
         }
