@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Ziad\\Desktop\\Academic\\College zewail city\\Courses\\CIE\\Year 2\\CIE 206 Database\\Project\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\CompetitionTeamManager.csproj": {}
+    "D:\\databaseproj\\localrep\\CompetitionTeamManager\\CompetitionTeamManager.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Ziad\\Desktop\\Academic\\College zewail city\\Courses\\CIE\\Year 2\\CIE 206 Database\\Project\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\CompetitionTeamManager.csproj": {
+    "D:\\databaseproj\\localrep\\CompetitionTeamManager\\CompetitionTeamManager.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Ziad\\Desktop\\Academic\\College zewail city\\Courses\\CIE\\Year 2\\CIE 206 Database\\Project\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
+        "projectUniqueName": "D:\\databaseproj\\localrep\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
         "projectName": "CompetitionTeamManager",
-        "projectPath": "C:\\Users\\Ziad\\Desktop\\Academic\\College zewail city\\Courses\\CIE\\Year 2\\CIE 206 Database\\Project\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
-        "packagesPath": "C:\\Users\\Ziad\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Ziad\\Desktop\\Academic\\College zewail city\\Courses\\CIE\\Year 2\\CIE 206 Database\\Project\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\obj\\",
+        "projectPath": "D:\\databaseproj\\localrep\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
+        "packagesPath": "C:\\Users\\victus\\.nuget\\packages\\",
+        "outputPath": "D:\\databaseproj\\localrep\\CompetitionTeamManager\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
-          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+          "D:\\New folder\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\Ziad\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\victus\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
