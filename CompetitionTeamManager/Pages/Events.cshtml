@@ -1,0 +1,75 @@
+﻿@page
+@model CompetitionTeamManager.Pages.EventsModel
+@{
+    ViewData["Title"] = "Events";
+    string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+}
+
+<section class="section">
+    <div class="container">
+        <h2 class="mb-4">Events</h2>
+
+        <div class="row g-4">
+            <!-- LEFT: this week's timeline -->
+            <div class="col-lg-8">
+                <h5 class="mb-3">Timeline (week of @Model.WeekStart.ToString("d MMM yyyy"))</h5>
+                <div class="table-responsive shadow-sm rounded">
+                    <table class="table table-bordered mb-0" style="table-layout: fixed;">
+                        <thead class="table-light">
+                            <tr>
+                                @for (int i = 0; i < 7; i++)
+                                {
+                                    <th class="text-center">
+                                        @dayNames[i]<br />
+                                        <small class="text-muted">@Model.WeekStart.AddDays(i).ToString("d/M")</small>
+                                    </th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="height: 160px; vertical-align: top;">
+                                @for (int i = 0; i < 7; i++)
+                                {
+                                    var day = Model.WeekStart.AddDays(i);
+                                    <td>
+                                        @foreach (System.Data.DataRow e in Model.AllEvents.Rows)
+                                        {
+                                            if (e["Event_Date"] != DBNull.Value && ((DateTime)e["Event_Date"]).Date == day)                                            {
+                                                <div class="small p-1 mb-1 rounded text-white"
+                                                     style="background-color:#2bb3c0;">@e["Event_Title"]</div>
+                                            }
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- RIGHT: upcoming events -->
+            <div class="col-lg-4">
+                <h5 class="mb-3">Upcoming Events</h5>
+                @if (Model.Upcoming.Count > 0)
+                {
+                    foreach (System.Data.DataRow e in Model.Upcoming)
+                    {
+                        <div class="card shadow-sm border-0 mb-3">
+                            <div class="card-body">
+                                <h6 class="card-title mb-1">@e["Event_Title"]</h6>
+                                <small class="text-muted d-block mb-2">
+                                                                      @(e["Event_Date"] != DBNull.Value ? ((DateTime)e["Event_Date"]).ToString("dddd, d MMM yyyy") : "Date TBD")
+                                </small>
+                                <p class="card-text small mb-0">@e["Event_Description"]</p>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p>No upcoming events.</p>
+                }
+            </div>
+        </div>
+    </div>
+</section>
