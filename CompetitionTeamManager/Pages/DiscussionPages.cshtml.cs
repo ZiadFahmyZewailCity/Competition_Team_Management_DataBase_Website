@@ -37,17 +37,6 @@ namespace CompetitionTeamManager.Pages
         // Retrieve all Discussion Pages and Subteams
         public IActionResult OnGet()
         {
-            // ****** FOR TESTING ONLY REMOVE BEFORE MERGE
-            string? testRole = Request.Query["role"];
-            if (!string.IsNullOrEmpty(testRole))
-            {
-                HttpContext.Session.SetString("UserRole", testRole);
-            }
-            string? testUserId = Request.Query["userId"];
-            if (int.TryParse(testUserId, out int parsedUserId))
-            {
-                HttpContext.Session.SetInt32("UserID", parsedUserId);
-            }
 
             // Check User role (Defaults to Guest)
             Role = "Guest";

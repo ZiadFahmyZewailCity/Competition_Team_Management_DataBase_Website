@@ -36,12 +36,6 @@ namespace CompetitionTeamManager.Pages
         //Retrieve the info about the timline, the timeline events, the timeline milestones
         public IActionResult OnGet(int id = 1)
         {
-            //****** FOR TESTING ONLY REMOVE BEFORE MERGE
-            string? testRole = Request.Query["role"];
-            if (!string.IsNullOrEmpty(testRole))
-            {
-                HttpContext.Session.SetString("UserRole", testRole);
-            }
 
             TimelineId = id;
 

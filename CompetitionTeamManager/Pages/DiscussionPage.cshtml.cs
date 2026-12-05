@@ -42,17 +42,6 @@ namespace CompetitionTeamManager.Pages
         //Retrive Discussion Page, Messages, Discussion Page Members
         public IActionResult OnGet(int id = 1)
         {
-            // ****** FOR TESTING ONLY REMOVE BEFORE MERGE
-            string? testRole = Request.Query["role"];
-            if (!string.IsNullOrEmpty(testRole))
-            {
-                HttpContext.Session.SetString("UserRole", testRole);
-            }
-            string? testUserId = Request.Query["userId"];
-            if (int.TryParse(testUserId, out int parsedUserId))
-            {
-                HttpContext.Session.SetInt32("UserID", parsedUserId);
-            }
 
             PageId = id;
 
