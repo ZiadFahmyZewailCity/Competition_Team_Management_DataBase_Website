@@ -10,7 +10,7 @@ namespace CompetitionTeamManager.Models
 
         public DB_class()
         {
-            string connectionString = "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+            string connectionString = "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
             _conn = new SqlConnection(connectionString);
         }
 
@@ -1070,6 +1070,7 @@ namespace CompetitionTeamManager.Models
             }
 
             return DT_name;
+        }
         // SALMA'S METHODS
         // ============================================================
 
