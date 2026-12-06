@@ -11,9 +11,61 @@ namespace CompetitionTeamManager.Models
         public DB_class()
         {
             string connectionString =
-                "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+                "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
 
             _conn = new SqlConnection(connectionString);
+        }
+
+
+        /*
+        // SQL Retrieval Query 
+        // Returns all the tables meant to be used to populate the table
+        // Uses Query 7.1a (Adjusted)
+        */
+        public DataTable sqlCommand_getTimelines(bool publicOnly = false)
+        {
+            DataTable DT_name = new DataTable();
+
+            string query;
+
+            if (publicOnly)
+            {
+                query = @"
+                    SELECT timeLine_ID, title, DESCRIPTION_, isVisible
+                    FROM [TIMELINE]
+                    WHERE isVisible = 1
+                    ORDER BY timeLine_ID ASC;
+                    ";
+            }
+            else
+            {
+                query = @"
+                    SELECT timeLine_ID, title, DESCRIPTION_, isVisible
+                    FROM [TIMELINE]
+                    ORDER BY timeLine_ID ASC;
+                    ";
+            }
+
+            try
+            {
+                _conn.Open();
+
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+
+                DT_name.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return DT_name;
         }
 
 
@@ -511,19 +563,14 @@ namespace CompetitionTeamManager.Models
                     S.Subteam_ID,
                     S.Subteam_Name,
                     S.Subteam_Description,
-                    STRING_AGG(
-                        CASE WHEN U.UserID IS NOT NULL THEN CONCAT(U.First_Name, ' ', U.Last_Name) END,
-                        ', '
+                    (
+                        SELECT STRING_AGG(CONCAT(U.First_Name, ' ', U.Last_Name), ', ')
+                        FROM [LEADS_SUBTEAM] L
+                        JOIN [User] U
+                            ON U.UserID = L.Member_ID
+                        WHERE L.Subteam_ID = S.Subteam_ID
                     ) AS LeadNames
                 FROM [SUBTEAM] S
-                LEFT JOIN [LEADS_SUBTEAM] L
-                    ON L.Subteam_ID = S.Subteam_ID
-                LEFT JOIN [User] U
-                    ON U.UserID = L.Member_ID
-                GROUP BY
-                    S.Subteam_ID,
-                    S.Subteam_Name,
-                    S.Subteam_Description
                 ORDER BY S.Subteam_Name;";
 
             try
@@ -547,7 +594,6 @@ namespace CompetitionTeamManager.Models
 
             return DT;
         }
-
 
         // Get Subteam Details
 
@@ -1258,6 +1304,137 @@ namespace CompetitionTeamManager.Models
             }
         }
 
+        // ****Subteam Views Members & SubTeam Lead****
+       
+       // Get Active Members Not Currently in a Subteam (for Add Member Dropdown)
+        public DataTable GetAvailableMembersForSubteam(int subteamID)
+        {
+            DataTable DT = new DataTable();
+
+            string query = @"
+                SELECT
+                    U.UserID,
+                    U.First_Name,
+                    U.Last_Name,
+                    U.Email
+                FROM [MEMBER] M
+                JOIN [User] U
+                    ON M.UserID = U.UserID
+                WHERE U.IsActive = 1
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM [BELONGS_TO] B
+                      WHERE B.Subteam_ID = @Subteam_ID
+                        AND B.Member_ID = M.UserID
+                  )
+                ORDER BY U.First_Name, U.Last_Name;";
+
+            try
+            {
+                _conn.Open();
+
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                sql_cmd.Parameters.AddWithValue("@Subteam_ID", subteamID);
+
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+                DT.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error in GetAvailableMembersForSubteam: " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return DT;
+        }
+
+
+        // Add Existing Member to Subteam (Query 3.3)
+        public bool AddMemberToSubteam(int subteamID, int memberID)
+        {
+            bool added = false;
+
+            string query = @"
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM [BELONGS_TO]
+                    WHERE Subteam_ID = @Subteam_ID
+                      AND Member_ID = @Member_ID
+                )
+                BEGIN
+                    INSERT INTO [BELONGS_TO] (Subteam_ID, Member_ID)
+                    VALUES (@Subteam_ID, @Member_ID);
+
+                    SELECT 1;
+                END
+                ELSE
+                BEGIN
+                    SELECT 0;
+                END;";
+
+            try
+            {
+                _conn.Open();
+
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                sql_cmd.Parameters.AddWithValue("@Subteam_ID", subteamID);
+                sql_cmd.Parameters.AddWithValue("@Member_ID", memberID);
+
+                int result = Convert.ToInt32(sql_cmd.ExecuteScalar());
+                added = result == 1;
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error in AddMemberToSubteam: " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return added;
+        }
+
+
+        // Remove Member from Subteam (Query 3.4)
+        public bool RemoveMemberFromSubteam(int subteamID, int memberID)
+        {
+            bool removed = false;
+
+            string query = @"
+                DELETE FROM [BELONGS_TO]
+                WHERE Subteam_ID = @Subteam_ID
+                  AND Member_ID = @Member_ID;";
+
+            try
+            {
+                _conn.Open();
+
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                sql_cmd.Parameters.AddWithValue("@Subteam_ID", subteamID);
+                sql_cmd.Parameters.AddWithValue("@Member_ID", memberID);
+
+                int rowsAffected = sql_cmd.ExecuteNonQuery();
+                removed = rowsAffected > 0;
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error in RemoveMemberFromSubteam: " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return removed;
+        }
+
 
         // ****Discussion Pages/ Discussion Page Commands****
 
@@ -1467,6 +1644,8 @@ namespace CompetitionTeamManager.Models
             }
         }
 
+
+        
 
 
         /*
