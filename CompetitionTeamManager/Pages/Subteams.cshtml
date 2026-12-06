@@ -1,0 +1,71 @@
+﻿@page
+@model CompetitionTeamManager.Pages.SubteamsModel
+
+@{
+    ViewData["Title"] = "Subteams";
+}
+
+<style>
+    .subteam-wf-card {
+        background: #FFFFFF;
+        border: 2px solid #475569;
+        border-radius: 10px;
+        transition: all 0.22s ease;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+
+        .subteam-wf-card:hover {
+            border-color: var(--eurus-primary);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px rgba(20, 150, 172, 0.14);
+            color: inherit;
+        }
+</style>
+
+<div class="container py-5">
+    <h3 class="fw-bold mb-4" style="color: #1E293B;">Sub-teams</h3>
+
+    @if (Model.Subteams.Rows.Count > 0)
+    {
+        <div class="row g-4">
+            @foreach (System.Data.DataRow subteam in Model.Subteams.Rows)
+            {
+                <div class="col-md-6">
+                    <a asp-page="/SubteamPage"
+                       asp-route-subteamID="@subteam["Subteam_ID"]"
+                       class="subteam-wf-card h-100 p-4 text-center">
+
+                        <h4 class="fw-bold mb-3" style="color: var(--eurus-dark);">
+                            @subteam["Subteam_Name"]
+                        </h4>
+
+                        <p class="text-muted mb-3">
+                            @(subteam["Subteam_Description"] == DBNull.Value
+                                ? "No description available."
+                                : subteam["Subteam_Description"])
+                        </p>
+
+                        <div class="pt-2 border-top small text-secondary">
+                            @if (subteam["LeadNames"] != DBNull.Value)
+                            {
+                                <span><strong>Lead(s):</strong> @subteam["LeadNames"]</span>
+                            }
+                            else
+                            {
+                                <span>No Subteam Lead assigned</span>
+                            }
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            No subteams are available.
+        </div>
+    }
+</div>
