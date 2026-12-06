@@ -53,8 +53,7 @@ namespace CompetitionTeamManager.Pages
         [BindProperty]
         public int DueMonth { get; set; } = 12;
 
-        [BindProperty]
-        public int DueYear { get; set; } = DateTime.Now.Year;
+      
 
         [BindProperty]
         public int ProjectId { get; set; } = 1;
@@ -172,7 +171,7 @@ namespace CompetitionTeamManager.Pages
                 {
                     string day = row["T_Due_Date_Day"] == DBNull.Value ? "--" : row["T_Due_Date_Day"].ToString()!;
                     string month = row["T_Due_Date_Month"] == DBNull.Value ? "--" : row["T_Due_Date_Month"].ToString()!;
-                    string year = row["T_Due_Date_Year"] == DBNull.Value ? "" : $"/{row["T_Due_Date_Year"]}";
+                  
 
                     SubteamTasks.Add(new SubteamTask
                     {
@@ -181,7 +180,7 @@ namespace CompetitionTeamManager.Pages
                         Description = row["Task_Description"]?.ToString() ?? "",
                         Deliverables = row["Task_Deliverables"]?.ToString() ?? "",
                         AssignedTo = row["AssignedTo"].ToString() ?? "Unassigned",
-                        Deadline = (day == "--" && month == "--") ? "N/A" : $"{day}/{month}{year}",
+                        Deadline = (day == "--" && month == "--") ? "N/A" : $"{day}/{month}",
                         Priority = row["Task_Priority"]?.ToString() ?? "Medium",
                         Status = row["Task_Status"]?.ToString() ?? "Pending"
                     });
