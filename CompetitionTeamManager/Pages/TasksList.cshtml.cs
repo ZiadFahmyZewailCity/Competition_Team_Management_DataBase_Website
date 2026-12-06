@@ -20,6 +20,8 @@ namespace CompetitionTeamManager.Pages
             public string Deliverables { get; set; } = string.Empty;
             public string AssignedTo { get; set; } = string.Empty;
             public string Deadline { get; set; } = string.Empty;
+            public int DueDay { get; set; }   
+            public int DueMonth { get; set; }
             public string Priority { get; set; } = string.Empty;
             public string Status { get; set; } = string.Empty;
         }
@@ -93,11 +95,11 @@ namespace CompetitionTeamManager.Pages
             {
                 int leadMemberId = HttpContext.Session.GetInt32("UserID") ?? 2;
                 string priority = string.IsNullOrWhiteSpace(NewPriority) ? "Medium" : NewPriority;
-                int year = DueYear <= 0 ? DateTime.Now.Year : DueYear;
+        
 
                 _db.TasksList_CreateTask(
                     NewTitle, NewDescription, NewDeliverables, priority,
-                    DueDay, DueMonth, year, ProjectId, SubteamId, leadMemberId, AssignedMemberId
+                    DueDay, DueMonth, DateTime.Now.Year, ProjectId, SubteamId, leadMemberId, AssignedMemberId
                 );
             }
             catch (Exception ex)
@@ -169,22 +171,28 @@ namespace CompetitionTeamManager.Pages
                 DataTable dt = _db.TasksList_GetBySubteam(SubteamId);
                 foreach (DataRow row in dt.Rows)
                 {
-                    string day = row["T_Due_Date_Day"] == DBNull.Value ? "--" : row["T_Due_Date_Day"].ToString()!;
-                    string month = row["T_Due_Date_Month"] == DBNull.Value ? "--" : row["T_Due_Date_Month"].ToString()!;
-                  
+                   foreach (DataRow row in dt.Rows)
+{
+    int dueDay = row["T_Due_Date_Day"] == DBNull.Value ? 1 : Convert.ToInt32(row["T_Due_Date_Day"]);
+    int dueMonth = row["T_Due_Date_Month"] == DBNull.Value ? 1 : Convert.ToInt32(row["T_Due_Date_Month"]);
 
-                    SubteamTasks.Add(new SubteamTask
-                    {
-                        TaskID = Convert.ToInt32(row["Task_ID"]),
-                        Title = row["Task_Title"].ToString() ?? "",
-                        Description = row["Task_Description"]?.ToString() ?? "",
-                        Deliverables = row["Task_Deliverables"]?.ToString() ?? "",
-                        AssignedTo = row["AssignedTo"].ToString() ?? "Unassigned",
-                        Deadline = (day == "--" && month == "--") ? "N/A" : $"{day}/{month}",
-                        Priority = row["Task_Priority"]?.ToString() ?? "Medium",
-                        Status = row["Task_Status"]?.ToString() ?? "Pending"
-                    });
-                }
+    string day = row["T_Due_Date_Day"] == DBNull.Value ? "--" : dueDay.ToString();
+    string month = row["T_Due_Date_Month"] == DBNull.Value ? "--" : dueMonth.ToString();
+
+    SubteamTasks.Add(new SubteamTask
+    {
+        TaskID = Convert.ToInt32(row["Task_ID"]),
+        Title = row["Task_Title"].ToString() ?? "",
+        Description = row["Task_Description"]?.ToString() ?? "",
+        Deliverables = row["Task_Deliverables"]?.ToString() ?? "",
+        AssignedTo = row["AssignedTo"].ToString() ?? "Unassigned",
+        DueDay = dueDay,
+        DueMonth = dueMonth,
+        Deadline = (day == "--" && month == "--") ? "N/A" : $"{day}/{month}",
+        Priority = row["Task_Priority"]?.ToString() ?? "Medium",
+        Status = row["Task_Status"]?.ToString() ?? "Pending"
+    });
+}
             }
             catch (Exception ex)
             {
