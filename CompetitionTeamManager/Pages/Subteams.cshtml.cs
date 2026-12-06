@@ -15,9 +15,16 @@ namespace CompetitionTeamManager.Pages
             _db = db;
         }
 
-        public void OnGet()
+        public IActionResult OnGet() 
         {
-            Subteams = _db.GetSubteamsForMemberView();
+            string role = HttpContext.Session.GetString("UserRole") ?? "Guest";
+            if (role == "Guest")
+            {
+                return RedirectToPage("/SignIn");
+            }
+        
+           
+            return Page();
         }
     }
 }
