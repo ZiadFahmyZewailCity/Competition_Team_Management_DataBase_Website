@@ -1,271 +1,217 @@
-﻿<!DOCTYPE html>
+@{
+    var role = Context.Session.GetString("UserRole") ?? "Guest";
+    bool isLoggedIn = role != "Guest";
+    bool isLeadOrAdmin = role == "Subteam Lead" || role == "Admin";
+}
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
-    <meta charset="utf-8">
-    <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <title>@ViewData["Title"] - EURUS</title>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>@ViewData["Title"] - EURUS</title>
+  <meta name="description" content="">
+  <meta name="keywords" content="">
 
-    <!-- Favicons -->
-    <link href="~/assets/img/eurus-logo.png" rel="icon">
+  <!-- Favicons -->
+  <link href="~/assets/img/favicon.png" rel="icon">
+  <link href="~/assets/img/apple-touch-icon.png" rel="apple-touch-icon">
 
-    <!-- Fonts -->
-    <link href="https://fonts.googleapis.com" rel="preconnect">
-    <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,500;1,700;1,900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Raleway:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
 
-    <!-- Vendor CSS Files (نفس مسارات البروجيكت بتاعكم) -->
-    <link href="~/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-    <link href="~/assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <!-- Vendor CSS Files -->
+  <link href="~/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="~/assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
+  <link href="~/assets/vendor/aos/aos.css" rel="stylesheet">
+  <link href="~/assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
+  <link href="~/assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
 
-    <style>
-            :root {
-                --eurus-primary: #1496AC;
-                --eurus-dark: #0C6E82;
-                --eurus-light: #E6F6F8;
-                --eurus-bg: #F8FAFC;
-                --eurus-border: #CBD5E1;
-                --eurus-text: #1E293B;
-            }
+  <!-- Main CSS File -->
+  <link href="~/assets/css/main.css" rel="stylesheet">
+  <style>
+      :root {
+          --accent-color: #2bb3c0;
+          --eurus-primary: #2bb3c0;
+          --eurus-dark: #1b8f9b;
+          --eurus-light: #e6f6f8;
+          --eurus-bg: #f8fafc;
+          --eurus-border: #cbd5e1;
+          --eurus-text: #1e293b;
+      }
 
-            body {
-                background-color: var(--eurus-bg);
-                color: var(--eurus-text);
-                font-family: 'Poppins', 'Segoe UI', sans-serif;
-                display: flex;
-                flex-direction: column;
-                min-height: 100vh;
-                margin: 0;
-            }
+      .hero-eurus {
+          background: linear-gradient(135deg, #2bb3c0, #1b8f9b);
+          color: #fff;
+      }
 
-            /* Top Bar: EURUS Logo + Contact / Events / Achievements */
-            .eurus-topbar {
-                background-color: #FFFFFF;
-                border-bottom: 1px solid #E2E8F0;
-                padding: 10px 0;
-            }
+          .hero-eurus h1, .hero-eurus p {
+              color: #fff;
+          }
 
-            .eurus-brand {
-                display: flex;
-                align-items: center;
-                gap: 12px;
-                text-decoration: none;
-                color: var(--eurus-dark);
-                font-weight: 700;
-                font-size: 1.35rem;
-                letter-spacing: 0.5px;
-            }
+      .card-eurus {
+          border: 0;
+          border-top: 4px solid #2bb3c0;
+      }
 
-                .eurus-brand img {
-                    height: 48px;
-                    width: auto;
-                    object-fit: contain;
-                }
+      .btn-eurus {
+          background: #2bb3c0;
+          border-color: #2bb3c0;
+          color: #fff;
+      }
 
-            .top-quick-btn {
-                border: 1px solid #CBD5E1;
-                background: #FFFFFF;
-                color: var(--eurus-text);
-                border-radius: 8px;
-                padding: 6px 16px;
-                font-size: 0.88rem;
-                font-weight: 500;
-                text-decoration: none;
-                transition: all 0.2s;
-            }
+          .btn-eurus:hover {
+              background: #1b8f9b;
+              border-color: #1b8f9b;
+              color: #fff;
+          }
 
-                .top-quick-btn:hover {
-                    border-color: var(--eurus-primary);
-                    color: var(--eurus-primary);
-                    background-color: var(--eurus-light);
-                }
+      /* Shared card/table utility styles used by Projects & Subteams pages */
+      .wf-card {
+          background: #ffffff;
+          border: 1.5px solid #cbd5e1;
+          border-radius: 12px;
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      }
 
-            /* Main Wireframe Navigation Bar */
-            .eurus-navbar {
-                background-color: #F1F5F9;
-                border-bottom: 1px solid #E2E8F0;
-                padding: 10px 0;
-            }
+      .wf-table thead th {
+          background-color: #f1f5f9;
+          color: #334155;
+          font-weight: 600;
+          border-bottom: 1.5px solid #cbd5e1;
+          padding: 14px 18px;
+      }
 
-            .nav-pill-btn {
-                border: 1px solid #CBD5E1;
-                background-color: #FFFFFF;
-                color: #334155;
-                border-radius: 8px;
-                padding: 7px 16px;
-                font-size: 0.9rem;
-                font-weight: 500;
-                text-decoration: none;
-                transition: all 0.2s;
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-            }
+      .wf-table tbody td {
+          padding: 14px 18px;
+          vertical-align: middle;
+          border-bottom: 1px solid #e2e8f0;
+      }
 
-                .nav-pill-btn:hover, .nav-pill-btn.active {
-                    background-color: var(--eurus-primary);
-                    border-color: var(--eurus-primary);
-                    color: #FFFFFF;
-                }
+      .footer.dark-background {
+          background-color: #2bb3c0;
+      }
 
-            .signout-btn {
-                border: 1px solid #CBD5E1;
-                background-color: #FFFFFF;
-                color: #475569;
-                border-radius: 8px;
-                padding: 7px 18px;
-                font-size: 0.9rem;
-                font-weight: 500;
-                text-decoration: none;
-                transition: all 0.2s;
-            }
+      @@media (min-width: 1200px) {
+          .header .navmenu a, .header .navmenu a:focus {
+              color: #24343b;
+          }
 
-                .signout-btn:hover {
-                    background-color: #FEE2E2;
-                    border-color: #EF4444;
-                    color: #DC2626;
-                }
+              .header .navmenu a:hover, .header .navmenu li:hover > a {
+                  color: #ffffff;
+              }
 
-            /* Cards & Tables Wireframe Styling */
-            .wf-card {
-                background: #FFFFFF;
-                border: 1.5px solid #CBD5E1;
-                border-radius: 12px;
-                box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-            }
+          /* Keep dropdown links visible on their white menu background */
+          .header .navmenu .dropdown ul a,
+          .header .navmenu .dropdown ul a:focus {
+              color: #24343b;
+          }
 
-            .wf-table thead th {
-                background-color: #F1F5F9;
-                color: #334155;
-                font-weight: 600;
-                border-bottom: 1.5px solid #CBD5E1;
-                padding: 14px 18px;
-            }
-
-            .wf-table tbody td {
-                padding: 14px 18px;
-                vertical-align: middle;
-                border-bottom: 1px solid #E2E8F0;
-            }
-
-            .btn-eurus {
-                background-color: var(--eurus-primary);
-                border-color: var(--eurus-primary);
-                color: #FFFFFF;
-                font-weight: 500;
-                border-radius: 8px;
-            }
-
-                .btn-eurus:hover {
-                    background-color: var(--eurus-dark);
-                    border-color: var(--eurus-dark);
-                    color: #FFFFFF;
-                }
-
-            /* EURUS Footer */
-            .eurus-footer {
-                margin-top: auto;
-                background-color: #0C4A58;
-                color: #FFFFFF;
-                padding: 28px 0 20px;
-            }
-
-                .eurus-footer .social-links a {
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 50%;
-                    background: rgba(255, 255, 255, 0.14);
-                    color: #FFFFFF;
-                    margin: 0 5px;
-                    text-decoration: none;
-                    transition: 0.2s;
-                }
-
-                    .eurus-footer .social-links a:hover {
-                        background: var(--eurus-primary);
-                    }
-    </style>
+              .header .navmenu .dropdown ul a:hover,
+              .header .navmenu .dropdown ul li:hover > a {
+                  color: #2bb3c0;
+              }
+      }
+  </style>
 </head>
 
-<body>
-    <!-- Top Bar: EURUS Logo + Contact / Events / Achievements -->
-    <header class="eurus-topbar">
-        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <a class="eurus-brand" asp-page="/Index">
-                <img src="~/assets/img/eurus-logo.png" alt="EURUS Logo" onerror="this.style.display='none'" />
-                <span>EURUS <small class="text-muted fw-normal fs-6">| Zewail City</small></span>
+<body class="starter-page-page">
+
+    <header id="header" class="header d-flex align-items-center fixed-top" style="background-color: #2bb3c0; border-bottom: 3px solid #2bb3c0;">
+        <div class="container-fluid container-xl position-relative d-flex align-items-center justify-content-between">
+            <a asp-page="/Index" class="logo d-flex align-items-center">
+                <img src="~/assets/img/logo.jpeg"
+                     asp-append-version="true"
+                     alt="EURUS"
+                     style="max-height: 60px; width: auto;">
             </a>
 
-            <div class="d-flex align-items-center gap-2">
-                <a class="top-quick-btn" asp-page="/Contact">Contact</a>
-                <a class="top-quick-btn" asp-page="/Events">Events</a>
-                <a class="top-quick-btn" asp-page="/Achievements">Achievements</a>
-            </div>
+            <nav id="navmenu" class="navmenu">
+                <ul>
+                    @if (!isLoggedIn)
+                    {
+                        <li><a asp-page="/Index">Welcome</a></li>
+                        <li><a asp-page="/TeamMembers">Team Members</a></li>
+                        <li><a asp-page="/TeamHistory">Team History</a></li>
+                        <li><a asp-page="/Achievements">Achievements</a></li>
+                        <li><a asp-page="/Events">Events</a></li>
+                        <li><a asp-page="/Gallery">Gallery</a></li>
+                        <li><a asp-page="/ContactUs">Contact Us</a></li>
+                        <li><a asp-page="/SignIn">Sign In</a></li>
+                    }
+                    else
+                    {
+                        <li class="dropdown">
+                            <a asp-page="/Index"><span>Explore</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+                            <ul>
+                                <li><a asp-page="/Index">Welcome</a></li>
+                                <li><a asp-page="/TeamMembers">Team Members</a></li>
+                                <li><a asp-page="/TeamHistory">Team History</a></li>
+                                <li><a asp-page="/Achievements">Achievements</a></li>
+                                <li><a asp-page="/Events">Events</a></li>
+                                <li><a asp-page="/Gallery">Gallery</a></li>
+                                <li><a asp-page="/ContactUs">Contact Us</a></li>
+                            </ul>
+                        </li>
+                        <li><a asp-page="/Tasks">Tasks</a></li>
+                        <li><a asp-page="/Subteams">Subteams</a></li>
+                        <li><a asp-page="/Timelines">Timelines</a></li>
+                        <li><a asp-page="/DiscussionPages">Discussions</a></li>
+                        <li><a asp-page="/Projects">Projects</a></li>
+                        @if (isLeadOrAdmin)
+                        {
+                            <li><a asp-page="/SubteamLeadProjects">Manage Projects</a></li>
+                        }
+                        <li><a asp-page="/SignOut">Sign Out (@role)</a></li>
+                    }
+                </ul>
+                <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
+            </nav>
         </div>
     </header>
 
-    <!-- Main Navigation Bar matching Wireframes -->
-    <nav class="eurus-navbar">
-        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <!-- Home Dropdown -->
-                <div class="dropdown">
-                    <button class="nav-pill-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        Home
-                    </button>
-                    <ul class="dropdown-menu shadow-sm">
-                        <li><a class="dropdown-item" asp-page="/Index">Home Overview</a></li>
-                        <li><a class="dropdown-item" asp-page="/TeamMembers">Team Members</a></li>
-                        <li><a class="dropdown-item" asp-page="/TeamHistory">Team History</a></li>
-                        <li><a class="dropdown-item" asp-page="/Sponsors">Sponsors</a></li>
-                        <li><a class="dropdown-item" asp-page="/Gallery">Gallery</a></li>
-                    </ul>
-                </div>
+  <main class="main" style="padding-top: 100px;">
+    @RenderBody()
+  </main>
 
-                <a class="nav-pill-btn" asp-page="/Tasks">Task List</a>
-                <a class="nav-pill-btn @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("Subteam") == true ? "active" : "")"
-                   asp-page="/Subteams">Subteams</a>
-                <a class="nav-pill-btn" asp-page="/Timeline">Timeline</a>
-                <a class="nav-pill-btn" asp-page="/Discussions">Discussion Pages</a>
-                <a class="nav-pill-btn @(ViewContext.RouteData.Values["page"]?.ToString()?.Contains("Project") == true ? "active" : "")"
-                   asp-page="/Projects">Projects</a>
-            </div>
-
-            <div>
-                <a class="signout-btn" asp-page="/Index">Sign out</a>
-            </div>
+  <footer id="footer" class="footer dark-background">
+    <div class="container">
+      <h3 class="sitename">EURUS</h3>
+      <p>Zewail City</p>
+      <div class="social-links d-flex justify-content-center">
+        <a href="#"><i class="bi bi-twitter-x"></i></a>
+        <a href="#"><i class="bi bi-facebook"></i></a>
+      </div>
+      <div class="container">
+        <div class="copyright">
+          <span>Copyright</span> <strong class="px-1 sitename">EURUS</strong> <span>All Rights Reserved</span>
         </div>
-    </nav>
-
-    <!-- Main Page Content -->
-    <main class="main flex-grow-1">
-        @RenderBody()
-    </main>
-
-    <!-- EURUS Footer -->
-    <footer class="eurus-footer text-center">
-        <div class="container">
-            <h4 class="fw-bold mb-1">EURUS</h4>
-            <p class="small text-white-50 mb-3">International Small Wind Turbine Competition Team — Zewail City</p>
-            <div class="social-links mb-3">
-                <a href="#"><i class="bi bi-twitter-x"></i></a>
-                <a href="#"><i class="bi bi-facebook"></i></a>
-                <a href="#"><i class="bi bi-instagram"></i></a>
-                <a href="#"><i class="bi bi-linkedin"></i></a>
-            </div>
-            <div class="small text-white-50 border-top border-light border-opacity-10 pt-3">
-                &copy; Copyright <strong>EURUS Zewail City</strong>. All Rights Reserved
-            </div>
+        <div class="credits">
+          Designed by <a href="https://bootstrapmade.com/">BootstrapMade</a> &amp; <a href="https://foliopage.com">FolioPage</a>
         </div>
-    </footer>
+      </div>
+    </div>
+  </footer>
 
-    <!-- Vendor JS Files (نفس مسارات البروجيكت بتاعكم) -->
-    <script src="~/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <!-- Scroll Top -->
+  <a href="#" id="scroll-top" class="scroll-top d-flex align-items-center justify-content-center"><i class="bi bi-arrow-up-short"></i></a>
 
-    @await RenderSectionAsync("Scripts", required: false)
+  <!-- Preloader -->
+  <div id="preloader"></div>
+
+  <!-- Vendor JS Files -->
+  <script src="~/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="~/assets/vendor/aos/aos.js"></script>
+  <script src="~/assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="~/assets/vendor/glightbox/js/glightbox.min.js"></script>
+
+  <!-- Main JS File -->
+  <script src="~/assets/js/main.js"></script>
+
+  @await RenderSectionAsync("Scripts", required: false)
+
 </body>
 
 </html>

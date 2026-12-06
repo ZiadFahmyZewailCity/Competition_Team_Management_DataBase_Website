@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "D:\\DataBase\\DB PROJECT\\CompetitionTeamManager\\CompetitionTeamManager.csproj": {}
+    "D:\\databaseproj\\localrep\\CompetitionTeamManager\\CompetitionTeamManager.csproj": {}
   },
   "projects": {
-    "D:\\DataBase\\DB PROJECT\\CompetitionTeamManager\\CompetitionTeamManager.csproj": {
+    "D:\\databaseproj\\localrep\\CompetitionTeamManager\\CompetitionTeamManager.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\DataBase\\DB PROJECT\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
+        "projectUniqueName": "D:\\databaseproj\\localrep\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
         "projectName": "CompetitionTeamManager",
-        "projectPath": "D:\\DataBase\\DB PROJECT\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
-        "packagesPath": "C:\\Users\\XPRISTO\\.nuget\\packages\\",
-        "outputPath": "D:\\DataBase\\DB PROJECT\\CompetitionTeamManager\\obj\\",
+        "projectPath": "D:\\databaseproj\\localrep\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
+        "packagesPath": "C:\\Users\\victus\\.nuget\\packages\\",
+        "outputPath": "D:\\databaseproj\\localrep\\CompetitionTeamManager\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
-          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
+          "D:\\New folder\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\XPRISTO\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\victus\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
