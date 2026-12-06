@@ -2,6 +2,7 @@
     var role = Context.Session.GetString("UserRole") ?? "Guest";
     bool isLoggedIn = role != "Guest";
     bool isLeadOrAdmin = role == "Subteam Lead" || role == "Admin";
+    bool isAdmin = role == "Admin";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -162,8 +163,13 @@
                         <li><a asp-page="/Projects">Projects</a></li>
                         @if (isLeadOrAdmin)
                         {
+                            <li><a asp-page="/TasksList">Manage Tasks</a></li>
                             <li><a asp-page="/SubteamLeadMembers">Manage Members</a></li>
                             <li><a asp-page="/SubteamLeadProjects">Manage Projects</a></li>
+                        }
+                        @if (isAdmin)
+                        {
+                            <li><a asp-page="/SubteamPeople">Subteam People</a></li>
                         }
                         <li><a asp-page="/SignOut">Sign Out (@role)</a></li>
                     }

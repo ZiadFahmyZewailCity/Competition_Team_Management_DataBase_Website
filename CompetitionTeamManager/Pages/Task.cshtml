@@ -1,0 +1,144 @@
+@page
+@model CompetitionTeamManager.Pages.TaskModel
+
+@{
+    ViewData["Title"] = "Task Details";
+}
+
+<style>
+    .task-page-container {
+        padding: 25px;
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .page-header h2 {
+        color: #243B64;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .info-card {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom: 25px;
+    }
+
+    .info-card h4 {
+        color: #243B64;
+        font-weight: 600;
+        margin-bottom: 15px;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+    }
+
+    .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-top: 20px;
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+    }
+
+    .meta-item span {
+        display: block;
+        font-size: 13px;
+        color: #777;
+    }
+
+    .meta-item strong {
+        color: #243B64;
+        font-size: 15px;
+    }
+
+    .btn-primary {
+        background-color: #243B64;
+        border-color: #243B64;
+    }
+
+    .btn-primary:hover {
+        background-color: #182A49;
+    }
+
+    .table thead {
+        background-color: #243B64;
+        color: white;
+    }
+
+    .badge {
+        padding: 7px 12px;
+        border-radius: 20px;
+    }
+</style>
+
+<div class="container task-page-container mt-4">
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <div class="page-header">
+        <div>
+            <h2>#@Model.CurrentTask.TaskID - @Model.CurrentTask.Title</h2>
+            <p class="text-muted mb-0">Project: @Model.CurrentTask.ProjectName | Subteam: @Model.CurrentTask.SubteamName</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createDiscussionModal">
+                + Create Discussion Page
+            </button>
+            <a href="/Tasks" class="btn btn-outline-secondary">Back to My Tasks</a>
+        </div>
+    </div>
+
+    <div class="info-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0 border-0 pb-0">Task Description</h4>
+            <span class="badge @(Model.CurrentTask.Status == "Completed" ? "bg-success" : Model.CurrentTask.Status == "In Progress" ? "bg-warning text-dark" : "bg-secondary")">
+                @Model.CurrentTask.Status
+            </span>
+        </div>
+
+        <p>@Model.CurrentTask.Description</p>
+
+        <div class="meta-grid">
+            <div class="meta-item">
+                <span>Assigned By</span>
+                <strong>@Model.CurrentTask.AssignedByLead</strong>
+            </div>
+            <div class="meta-item">
+                <span>Deadline</span>
+                <strong>@Model.CurrentTask.DueDate</strong>
+            </div>
+            <div class="meta-item">
+                <span>Priority</span>
+                <strong>@Model.CurrentTask.Priority</strong>
+            </div>
+            <div class="meta-item">
+                <span>Update Status</span>
+                <form method="post" asp-page-handler="UpdateStatus" class="d-flex gap-2 mt-1">
+                    <input type="hidden" asp-for="TaskId" />
+                    <select asp-for="NewStatus" class="form-select form-select-sm">
+                        <option value="Pending" selected="@(Model.CurrentTask.Status == "Pending")">Pending</option>
+                        <option value="In Progress" selected="@(Model.CurrentTask.Status == "In Progress")">In Progress</option>
+                        <option value="Completed" selected="@(Model.CurrentTask.Status == "Completed")">Completed</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0 border-0 pb-0">Deliverables & Feedback</h4>
+            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#submit

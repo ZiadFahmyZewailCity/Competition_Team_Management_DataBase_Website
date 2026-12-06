@@ -772,23 +772,23 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\Ziad\\.nuget\\packages\\": {},
+    "C:\\Users\\Khadiga\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Ziad\\Desktop\\Academic\\College zewail city\\Courses\\CIE\\Year 2\\CIE 206 Database\\Project\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
+      "projectUniqueName": "C:\\Users\\Khadiga\\source\\repos\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
       "projectName": "CompetitionTeamManager",
-      "projectPath": "C:\\Users\\Ziad\\Desktop\\Academic\\College zewail city\\Courses\\CIE\\Year 2\\CIE 206 Database\\Project\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
-      "packagesPath": "C:\\Users\\Ziad\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Ziad\\Desktop\\Academic\\College zewail city\\Courses\\CIE\\Year 2\\CIE 206 Database\\Project\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\obj\\",
+      "projectPath": "C:\\Users\\Khadiga\\source\\repos\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\CompetitionTeamManager.csproj",
+      "packagesPath": "C:\\Users\\Khadiga\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\Khadiga\\source\\repos\\Competition_Team_Management_DataBase_Website\\CompetitionTeamManager\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\Ziad\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\Khadiga\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
@@ -816,7 +816,7 @@
         "auditLevel": "low",
         "auditMode": "all"
       },
-      "SdkAnalysisLevel": "10.0.400"
+      "SdkAnalysisLevel": "11.0.100"
     },
     "frameworks": {
       "net10.0": {
@@ -847,7 +847,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.100/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.AspNetCore": "(,10.0.32767]",
           "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

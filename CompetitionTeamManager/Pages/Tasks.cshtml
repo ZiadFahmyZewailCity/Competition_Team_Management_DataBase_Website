@@ -1,0 +1,232 @@
+@page
+@model CompetitionTeamManager.Pages.TasksModel
+
+@{
+    ViewData["Title"] = "My Tasks";
+}
+
+<style>
+    .tasks-container {
+        padding: 25px;
+    }
+
+    .tasks-container h2 {
+        color: #243B64;
+        font-weight: 700;
+        margin-bottom: 8px;
+    }
+
+    .tasks-subtitle {
+        color: #777;
+        margin-bottom: 25px;
+    }
+
+    .stats-container {
+        display: flex;
+        gap: 20px;
+        margin: 25px 0;
+    }
+
+    .stat-card {
+        flex: 1;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .stat-card h3 {
+        font-size: 16px;
+        color: #777;
+    }
+
+    .stat-card p {
+        font-size: 28px;
+        font-weight: bold;
+        color: #243B64;
+        margin: 0;
+    }
+
+    .filter-bar {
+        display: flex;
+        gap: 15px;
+        margin: 20px 0;
+    }
+
+    .filter-bar input,
+    .filter-bar select {
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        outline: none;
+    }
+
+    .filter-bar input {
+        flex: 2;
+    }
+
+    .filter-bar select {
+        flex: 1;
+    }
+
+    .filter-bar input:focus,
+    .filter-bar select:focus {
+        border-color: #243B64;
+    }
+
+    .table {
+        width: 100%;
+        background-color: white;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .table thead {
+        background-color: #243B64;
+        color: white;
+    }
+
+    .table th,
+    .table td {
+        padding: 14px;
+        vertical-align: middle;
+    }
+
+    .btn-primary {
+        background-color: #243B64;
+        border-color: #243B64;
+    }
+
+    .btn-primary:hover {
+        background-color: #182A49;
+    }
+
+    .badge {
+        padding: 7px 12px;
+        border-radius: 20px;
+    }
+</style>
+
+<div class="container tasks-container mt-4">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <h2>My Assigned Tasks</h2>
+    <p class="tasks-subtitle">Track your assigned tasks, deadlines, and current progress.</p>
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <h3>Total Tasks</h3>
+            <p>@Model.MyTasks.Count</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>In Progress</h3>
+            <p>@Model.MyTasks.Count(t => t.Status == "In Progress")</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Pending</h3>
+            <p>@Model.MyTasks.Count(t => t.Status == "Pending")</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Completed</h3>
+            <p>@Model.MyTasks.Count(t => t.Status == "Completed")</p>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <input type="text"
+               id="taskSearchInput"
+               onkeyup="filterTasks()"
+               placeholder="Search tasks by title or project..." />
+
+        <select id="statusFilter" onchange="filterTasks()">
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+        </select>
+    </div>
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Task Title</th>
+                <th>Project</th>
+                <th>Deadline</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="tasksBody">
+            @foreach (var task in Model.MyTasks)
+            {
+                <tr data-status="@task.Status">
+                    <td>#@task.TaskID</td>
+                    <td><strong>@task.Title</strong></td>
+                    <td>@task.ProjectName</td>
+                    <td>@task.Deadline</td>
+                    <td>
+                        @if (task.Priority == "High")
+                        {
+                            <span class="text-danger fw-bold">High</span>
+                        }
+                        else if (task.Priority == "Medium")
+                        {
+                            <span class="text-warning fw-bold">Medium</span>
+                        }
+                        else
+                        {
+                            <span class="text-success fw-bold">Low</span>
+                        }
+                    </td>
+                    <td>
+                        @if (task.Status == "Completed")
+                        {
+                            <span class="badge bg-success">Completed</span>
+                        }
+                        else if (task.Status == "In Progress")
+                        {
+                            <span class="badge bg-warning text-dark">In Progress</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Pending</span>
+                        }
+                    </td>
+                    <td>
+                        <a href="/Task?TaskId=@task.TaskID" class="btn btn-sm btn-primary">
+                            Open Task
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        function filterTasks() {
+            const searchText = document.getElementById("taskSearchInput").value.toLowerCase();
+            const selectedStatus = document.getElementById("statusFilter").value;
+            const rows = document.querySelectorAll("#tasksBody tr");
+
+            rows.forEach(row => {
+                const rowText = row.innerText.toLowerCase();
+                const rowStatus = row.getAttribute("data-status");
+
+                const matchesSearch = rowText.includes(searchText);
+                const matchesStatus = (selectedStatus === "All" || rowStatus === selectedStatus);
+
+                row.style.display = (matchesSearch && matchesStatus) ? "" : "none";
+            });
+        }
+    </script>
+}
