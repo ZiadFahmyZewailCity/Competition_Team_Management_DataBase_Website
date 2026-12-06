@@ -1,4 +1,3 @@
-
 using System;
 using System.Data;
 using Microsoft.Data.SqlClient;
@@ -75,6 +74,56 @@ namespace CompetitionTeamManager.Models
         }
 
 
+        // Get All Projects for Management View (Admin)
+
+        public DataTable GetAllProjectsForManagement()
+        {
+            DataTable DT = new DataTable();
+
+            string query = @"
+                SELECT
+                    P.Project_ID,
+                    P.Project_Name,
+                    P.Project_Status,
+                    P.P_Start_Date_Day,
+                    P.P_Start_Date_Month,
+                    P.P_Start_Date_Year,
+                    P.Project_IsVisible,
+                    S.Subteam_ID,
+                    S.Subteam_Name
+                FROM [SUBTEAM_WORKS_ON_PROJECT] SWP
+                JOIN [SUBTEAM] S
+                    ON SWP.Subteam_ID = S.Subteam_ID
+                JOIN [PROJECT] P
+                    ON SWP.Project_ID = P.Project_ID
+                ORDER BY
+                    P.P_Start_Date_Year DESC,
+                    P.P_Start_Date_Month DESC,
+                    P.P_Start_Date_Day DESC;";
+
+            try
+            {
+                _conn.Open();
+
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+
+                DT.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return DT;
+        }
+
+
         // Get Projects for Subteam Lead
 
         public DataTable GetProjectsForSubteamLead(int memberID)
@@ -133,8 +182,7 @@ namespace CompetitionTeamManager.Models
 
         // Add Project
 
-        public bool AddProjectForSubteamLead(
-            int memberID,
+        public bool AddProject(
             int subteamID,
             string projectName,
             string projectStatus,
@@ -153,18 +201,6 @@ namespace CompetitionTeamManager.Models
                     _conn.BeginTransaction(IsolationLevel.Serializable);
 
                 string query = @"
-                    IF NOT EXISTS
-                    (
-                        SELECT 1
-                        FROM [LEADS_SUBTEAM]
-                        WHERE Member_ID = @Member_ID
-                          AND Subteam_ID = @Subteam_ID
-                    )
-                    BEGIN
-                        SELECT 0;
-                        RETURN;
-                    END;
-
                     DECLARE @NewProjectID INT;
 
                     SELECT @NewProjectID = ISNULL(MAX(Project_ID), 0) + 1
@@ -201,7 +237,6 @@ namespace CompetitionTeamManager.Models
                 using SqlCommand sql_cmd =
                     new SqlCommand(query, _conn, transaction);
 
-                sql_cmd.Parameters.AddWithValue("@Member_ID", memberID);
                 sql_cmd.Parameters.AddWithValue("@Subteam_ID", subteamID);
                 sql_cmd.Parameters.AddWithValue("@Project_Name", projectName);
                 sql_cmd.Parameters.AddWithValue("@Project_Status", projectStatus);
@@ -238,8 +273,7 @@ namespace CompetitionTeamManager.Models
 
         // Update Project
 
-        public bool UpdateProjectForSubteamLead(
-            int memberID,
+        public bool UpdateProject(
             int subteamID,
             int projectID,
             string projectName,
@@ -262,12 +296,9 @@ namespace CompetitionTeamManager.Models
                     IF EXISTS
                     (
                         SELECT 1
-                        FROM [LEADS_SUBTEAM] L
-                        JOIN [SUBTEAM_WORKS_ON_PROJECT] SWP
-                            ON L.Subteam_ID = SWP.Subteam_ID
-                        WHERE L.Member_ID = @Member_ID
-                          AND L.Subteam_ID = @Subteam_ID
-                          AND SWP.Project_ID = @Project_ID
+                        FROM [SUBTEAM_WORKS_ON_PROJECT]
+                        WHERE Subteam_ID = @Subteam_ID
+                          AND Project_ID = @Project_ID
                     )
                     BEGIN
                         UPDATE [PROJECT]
@@ -290,7 +321,6 @@ namespace CompetitionTeamManager.Models
                 using SqlCommand sql_cmd =
                     new SqlCommand(query, _conn, transaction);
 
-                sql_cmd.Parameters.AddWithValue("@Member_ID", memberID);
                 sql_cmd.Parameters.AddWithValue("@Subteam_ID", subteamID);
                 sql_cmd.Parameters.AddWithValue("@Project_ID", projectID);
                 sql_cmd.Parameters.AddWithValue("@Project_Name", projectName);
@@ -328,8 +358,7 @@ namespace CompetitionTeamManager.Models
 
         // Remove Project from Subteam
 
-        public bool RemoveProjectFromSubteamForLead(
-            int memberID,
+        public bool RemoveProjectFromSubteam(
             int subteamID,
             int projectID)
         {
@@ -343,35 +372,19 @@ namespace CompetitionTeamManager.Models
                     _conn.BeginTransaction(IsolationLevel.Serializable);
 
                 string query = @"
-                    IF EXISTS
-                    (
-                        SELECT 1
-                        FROM [LEADS_SUBTEAM] L
-                        JOIN [SUBTEAM_WORKS_ON_PROJECT] SWP
-                            ON L.Subteam_ID = SWP.Subteam_ID
-                        WHERE L.Member_ID = @Member_ID
-                          AND L.Subteam_ID = @Subteam_ID
-                          AND SWP.Project_ID = @Project_ID
-                    )
+                    DECLARE @LinkCount INT;
+
+                    SELECT @LinkCount = COUNT(*)
+                    FROM [SUBTEAM_WORKS_ON_PROJECT]
+                    WHERE Project_ID = @Project_ID;
+
+                    IF @LinkCount > 1
                     BEGIN
-                        DECLARE @LinkCount INT;
+                        DELETE FROM [SUBTEAM_WORKS_ON_PROJECT]
+                        WHERE Subteam_ID = @Subteam_ID
+                          AND Project_ID = @Project_ID;
 
-                        SELECT @LinkCount = COUNT(*)
-                        FROM [SUBTEAM_WORKS_ON_PROJECT]
-                        WHERE Project_ID = @Project_ID;
-
-                        IF @LinkCount > 1
-                        BEGIN
-                            DELETE FROM [SUBTEAM_WORKS_ON_PROJECT]
-                            WHERE Subteam_ID = @Subteam_ID
-                              AND Project_ID = @Project_ID;
-
-                            SELECT @@ROWCOUNT;
-                        END
-                        ELSE
-                        BEGIN
-                            SELECT 0;
-                        END
+                        SELECT @@ROWCOUNT;
                     END
                     ELSE
                     BEGIN
@@ -381,7 +394,6 @@ namespace CompetitionTeamManager.Models
                 using SqlCommand sql_cmd =
                     new SqlCommand(query, _conn, transaction);
 
-                sql_cmd.Parameters.AddWithValue("@Member_ID", memberID);
                 sql_cmd.Parameters.AddWithValue("@Subteam_ID", subteamID);
                 sql_cmd.Parameters.AddWithValue("@Project_ID", projectID);
 
@@ -408,6 +420,42 @@ namespace CompetitionTeamManager.Models
             }
 
             return removed;
+        }
+
+
+        // Get All Subteams (Admin)
+
+        public DataTable GetAllSubteams()
+        {
+            DataTable DT = new DataTable();
+
+            string query = @"
+                SELECT
+                    Subteam_ID,
+                    Subteam_Name
+                FROM [SUBTEAM]
+                ORDER BY Subteam_Name;";
+
+            try
+            {
+                _conn.Open();
+
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+
+                DT.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return DT;
         }
 
 
@@ -464,7 +512,7 @@ namespace CompetitionTeamManager.Models
                     S.Subteam_Name,
                     S.Subteam_Description,
                     STRING_AGG(
-                        CONCAT(U.First_Name, ' ', U.Last_Name),
+                        CASE WHEN U.UserID IS NOT NULL THEN CONCAT(U.First_Name, ' ', U.Last_Name) END,
                         ', '
                     ) AS LeadNames
                 FROM [SUBTEAM] S
@@ -695,8 +743,6 @@ namespace CompetitionTeamManager.Models
 
 
         // Get Subteam Upcoming Events
-        // Events are filtered by members who lead this subteam.
-        // The database currently has no direct Event-Subteam relationship.
 
         public DataTable GetSubteamUpcomingEvents(int subteamID)
         {
@@ -759,7 +805,6 @@ namespace CompetitionTeamManager.Models
         }
 
 
-
         // Get Subteam Documents
 
         public DataTable GetSubteamDocuments(int subteamID)
@@ -767,31 +812,31 @@ namespace CompetitionTeamManager.Models
             DataTable DT = new DataTable();
 
             string query = @"
-        SELECT DISTINCT
-            D.Document_ID,
-            D.Document_Filename AS Filename,
-            D.Document_FilePath AS FilePath,
-            D.Document_Type AS Type,
-            D.Document_Fileformat AS Fileformat,
-            D.D_Upload_Date_Day,
-            D.D_Upload_Date_Month,
-            D.D_Upload_Date_Year,
-            P.Project_Name,
-            CONCAT(U.First_Name, ' ', U.Last_Name) AS UploadedBy
-        FROM [SUBTEAM_WORKS_ON_PROJECT] SWP
-        JOIN [PROJECT] P
-            ON SWP.Project_ID = P.Project_ID
-        JOIN [ATTACHED_TO] A
-            ON P.Project_ID = A.Project_ID
-        JOIN [DOCUMENT] D
-            ON A.Document_ID = D.Document_ID
-        JOIN [User] U
-            ON D.User_ID = U.UserID
-        WHERE SWP.Subteam_ID = @Subteam_ID
-        ORDER BY
-            D.D_Upload_Date_Year DESC,
-            D.D_Upload_Date_Month DESC,
-            D.D_Upload_Date_Day DESC;";
+                SELECT DISTINCT
+                    D.Document_ID,
+                    D.Document_Filename AS Filename,
+                    D.Document_FilePath AS FilePath,
+                    D.Document_Type AS Type,
+                    D.Document_Fileformat AS Fileformat,
+                    D.D_Upload_Date_Day,
+                    D.D_Upload_Date_Month,
+                    D.D_Upload_Date_Year,
+                    P.Project_Name,
+                    CONCAT(U.First_Name, ' ', U.Last_Name) AS UploadedBy
+                FROM [SUBTEAM_WORKS_ON_PROJECT] SWP
+                JOIN [PROJECT] P
+                    ON SWP.Project_ID = P.Project_ID
+                JOIN [ATTACHED_TO] A
+                    ON P.Project_ID = A.Project_ID
+                JOIN [DOCUMENT] D
+                    ON A.Document_ID = D.Document_ID
+                JOIN [User] U
+                    ON D.User_ID = U.UserID
+                WHERE SWP.Subteam_ID = @Subteam_ID
+                ORDER BY
+                    D.D_Upload_Date_Year DESC,
+                    D.D_Upload_Date_Month DESC,
+                    D.D_Upload_Date_Day DESC;";
 
             try
             {
@@ -816,55 +861,6 @@ namespace CompetitionTeamManager.Models
             }
 
             return DT;
-
         }
-        
-
-
-
-// ============================================================
-// Outline for SQL Command
-// ============================================================
-/*
-// TO DO: Set if you need a return type or not
-// If you have a command that does a insert/delete/update you dont need a return type
-// If you have a data retrieval command youll need a return type
-**DATA TYPE** sqlCommand_Name( TODO: Add the parameters you need )
-{
-    DataTable DT_name = new DataTable();
-    string query = @"// TODO: Paste your query here";
-    try
-    {
-        //Open the connection
-        _conn.Open();
-
-        //Create the SQL command & Attach it to your specific SQL connection
-        using SqlCommand sql_cmd = new SqlCommand(query, _conn);
-
-        // TODO: If your doing data retreival you may need to attach data to a parameter
-        // sql_cmd.Parameters.AddWithValue("@Param", value);
-
-        // TODO: Executing your SQL Command
-        // Command Query execution
-        // sql_cmd.ExecuteNonQuery();
-
-        // Data Retrieval Query Execution
-        using SqlDataReader reader = sql_cmd.ExecuteReader();
-        DT_name.Load(reader);
-    }
-    catch (SqlException ex)
-    {
-        Console.WriteLine("Database Error: " + ex.Message);
-    }
-    finally
-    {
-        //Close the connection regardless of if a exception occured or command was properly sent
-        _conn.Close();
-    }
-
-    return DT_name;
-}
-*/
-
     }
 }

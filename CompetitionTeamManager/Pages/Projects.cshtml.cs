@@ -1,6 +1,7 @@
-
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using CompetitionTeamManager.Models;
+using System;
 using System.Data;
 
 namespace CompetitionTeamManager.Pages
@@ -18,7 +19,30 @@ namespace CompetitionTeamManager.Pages
 
         public void OnGet()
         {
-            Projects = _db.GetProjects();
+            DataTable allProjects = _db.GetProjects();
+            string? role = HttpContext.Session.GetString("UserRole");
+
+            // Guests (or users not signed in) can only view public projects
+            if (string.IsNullOrEmpty(role) ||
+                role.Equals("Guest", StringComparison.OrdinalIgnoreCase))
+            {
+                DataTable visibleProjects = allProjects.Clone();
+
+                foreach (DataRow row in allProjects.Rows)
+                {
+                    if (row["Project_IsVisible"] != DBNull.Value &&
+                        Convert.ToBoolean(row["Project_IsVisible"]))
+                    {
+                        visibleProjects.ImportRow(row);
+                    }
+                }
+
+                Projects = visibleProjects;
+            }
+            else
+            {
+                Projects = allProjects;
+            }
         }
     }
 }
