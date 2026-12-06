@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using CompetitionTeamManager.Models;
 using System.Data;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace CompetitionTeamManager.Pages
 {
@@ -15,15 +17,15 @@ namespace CompetitionTeamManager.Pages
             _db = db;
         }
 
-        public IActionResult OnGet() 
+        public IActionResult OnGet()
         {
             string role = HttpContext.Session.GetString("UserRole") ?? "Guest";
             if (role == "Guest")
             {
                 return RedirectToPage("/SignIn");
             }
-        
-           
+
+            Subteams = _db.GetSubteamsForMemberView(); 
             return Page();
         }
     }
