@@ -1,4 +1,4 @@
-
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using CompetitionTeamManager.Models;
 using System.Data;
@@ -30,29 +30,37 @@ namespace CompetitionTeamManager.Pages
             _db = db;
         }
 
-        public void OnGet(int subteamID)
+        public IActionResult OnGet(int subteamID)
         {
+            string role = HttpContext.Session.GetString("UserRole") ?? "Guest";
+            if (role == "Guest")
+            {
+                return RedirectToPage("/SignIn");
+            }
+        
             if (subteamID <= 0)
             {
                 PageMessage = "Invalid Subteam ID.";
-                return;
+                return Page();
             }
-
+        
             SubteamID = subteamID;
-
+        
             SubteamDetails = _db.GetSubteamDetails(subteamID);
-
+        
             if (!SubteamFound)
             {
                 PageMessage = "Subteam not found.";
-                return;
+                return Page();
             }
-
+        
             SubteamLeads = _db.GetSubteamLeads(subteamID);
             Members = _db.GetSubteamMembers(subteamID);
             DiscussionPages = _db.GetSubteamDiscussionPages(subteamID);
             Events = _db.GetSubteamUpcomingEvents(subteamID);
             Documents = _db.GetSubteamDocuments(subteamID);
+        
+            return Page();
         }
     }
 }
