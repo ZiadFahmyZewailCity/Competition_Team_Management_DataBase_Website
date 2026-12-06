@@ -212,10 +212,10 @@
                     <td class="d-flex gap-1">
                         <a href="/Task?TaskId=@task.TaskID" class="btn btn-sm btn-info text-white">Details</a>
                         <button type="button"
-                                class="btn btn-sm btn-warning"
-                                data-bs-toggle="modal"
-                                data-bs-target="#editTaskModal"
-                                onclick="openEditModal(@task.TaskID, '@task.Title.Replace("'", "\\'")', '@task.Description.Replace("'", "\\'")', '@task.Deliverables.Replace("'", "\\'")', '@task.Priority', '@task.Status')">
+                             class="btn btn-sm btn-warning"
+                              data-bs-toggle="modal"
+                              data-bs-target="#editTaskModal"
+                              onclick="openEditModal(@task.TaskID, '@task.Title.Replace("'", "\\'")', '@task.Description.Replace("'", "\\'")', '@task.Deliverables.Replace("'", "\\'")', '@task.Priority', '@task.Status', @task.DueDay, @task.DueMonth)">
                             Edit
                         </button>
                         <form method="post" asp-page-handler="DeleteTask" class="d-inline" onsubmit="return confirm('Delete this task?');">
@@ -262,20 +262,16 @@
                         <input type="number" asp-for="AssignedMemberId" class="form-control" min="1" />
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label">Due Day</label>
-                        <input type="number" asp-for="DueDay" class="form-control" min="1" max="31" required />
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label">Due Month</label>
-                        <input type="number" asp-for="DueMonth" class="form-control" min="1" max="12" required />
-                    </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label">Due Year</label>
-                        <input type="number" asp-for="DueYear" class="form-control" min="2025" max="2035" required />
-                    </div>
-                </div>
+              <div class="row">
+             <div class="col-md-6 mb-3">
+               <label class="form-label">Due Day</label>
+                <input type="number" asp-for="DueDay" class="form-control" min="1" max="31" required />
+               </div>
+               <div class="col-md-6 mb-3">
+                   <label class="form-label">Due Month</label>
+                   <input type="number" asp-for="DueMonth" class="form-control" min="1" max="12" required />
+               </div>
+             </div>
                 <div class="mb-3">
                     <label class="form-label">Priority</label>
                     <select asp-for="NewPriority" class="form-select">
@@ -331,19 +327,15 @@
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-md-4 mb-3">
+                    <div class="col-md-6 mb-3">
                         <label class="form-label">Due Day</label>
-                        <input type="number" asp-for="DueDay" class="form-control" min="1" max="31" required />
-                    </div>
-                    <div class="col-md-4 mb-3">
+                        <input type="number" asp-for="DueDay" id="editDueDayInput" class="form-control" min="1" max="31" required />
+                     </div>
+                    <div class="col-md-6 mb-3">
                         <label class="form-label">Due Month</label>
-                        <input type="number" asp-for="DueMonth" class="form-control" min="1" max="12" required />
+                        <input type="number" asp-for="DueMonth" id="editDueMonthInput" class="form-control" min="1" max="12" required />
                     </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="form-label">Due Year</label>
-                        <input type="number" asp-for="DueYear" class="form-control" min="2025" max="2035" required />
-                    </div>
-                </div>
+
                 <div class="mb-3">
                     <label class="form-label">Priority</label>
                     <select asp-for="NewPriority" id="editPriorityInput" class="form-select">
@@ -379,13 +371,15 @@
             });
         }
 
-        function openEditModal(id, title, desc, deliv, priority, status) {
-            document.getElementById("editTaskIdInput").value = id;
-            document.getElementById("editTitleInput").value = title;
-            document.getElementById("editDescInput").value = desc;
-            document.getElementById("editDelivInput").value = deliv;
-            document.getElementById("editPriorityInput").value = priority;
-            document.getElementById("editStatusInput").value = status;
-        }
+        function openEditModal(id, title, desc, deliv, priority, status, dueDay, dueMonth) {
+    document.getElementById("editTaskIdInput").value = id;
+    document.getElementById("editTitleInput").value = title;
+    document.getElementById("editDescInput").value = desc;
+    document.getElementById("editDelivInput").value = deliv;
+    document.getElementById("editPriorityInput").value = priority;
+    document.getElementById("editStatusInput").value = status;
+    document.getElementById("editDueDayInput").value = dueDay;
+    document.getElementById("editDueMonthInput").value = dueMonth;
+}
     </script>
 }
