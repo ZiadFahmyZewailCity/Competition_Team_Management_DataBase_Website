@@ -174,7 +174,7 @@ namespace CompetitionTeamManager.Pages
                 int discId = _db.Task_CreateDiscussion(TaskId, currentUserId, DiscussionTitle, DiscussionDescription);
                 if (discId > 0)
                 {
-                    return RedirectToPage("/Discussion", new { DiscussionId = discId });
+                    return RedirectToPage("/DiscussionPage", new { id = discId });
                 }
             }
             catch (Exception ex)
