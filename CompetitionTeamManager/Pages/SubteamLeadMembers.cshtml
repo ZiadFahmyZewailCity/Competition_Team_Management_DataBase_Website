@@ -1,0 +1,151 @@
+﻿@page
+@model CompetitionTeamManager.Pages.SubteamLeadMembersModel
+
+@{
+    ViewData["Title"] = "Manage Subteam Members";
+}
+
+<div class="container py-5">
+
+    @if (!string.IsNullOrEmpty(Model.PageMessage))
+    {
+        <div class="alert alert-info alert-dismissible fade show mb-4" role="alert">
+            @Model.PageMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="wf-card overflow-hidden">
+        <div class="p-4 bg-white border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h3 class="mb-1 fw-bold" style="color: #1E293B;">
+                    Sub-team Members
+                    @if (!string.IsNullOrEmpty(Model.SelectedSubteamName))
+                    {
+                        <span class="text-muted fw-normal fs-5">— @Model.SelectedSubteamName</span>
+                    }
+                </h3>
+                <p class="text-muted small mb-0">Add or remove members in your subteam</p>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                @if (Model.Subteams.Rows.Count > 1)
+                {
+                    <form method="get" class="d-flex align-items-center gap-2">
+                        <select name="SubteamID" class="form-select form-select-sm bg-light" onchange="this.form.submit()">
+                            @foreach (System.Data.DataRow subteam in Model.Subteams.Rows)
+                            {
+                                int id = Convert.ToInt32(subteam["Subteam_ID"]);
+                                <option value="@id" selected="@(id == Model.SubteamID)">
+                                    @subteam["Subteam_Name"]
+                                </option>
+                            }
+                        </select>
+                    </form>
+                }
+
+                <button type="button"
+                        class="btn btn-eurus rounded-circle d-flex align-items-center justify-content-center shadow-sm"
+                        style="width: 44px; height: 44px; font-size: 1.4rem;"
+                        data-bs-toggle="modal"
+                        data-bs-target="#addMemberModal"
+                        title="Add Member to Subteam"
+                        disabled="@(Model.Subteams.Rows.Count == 0 || Model.AvailableMembers.Rows.Count == 0)">
+                    <i class="bi bi-plus-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        @if (Model.Members.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table wf-table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th class="text-center" style="width: 180px;">Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow member in Model.Members.Rows)
+                        {
+                            bool isLead = member["Member_Role"]?.ToString() == "Subteam Lead";
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                             style="width: 38px; height: 38px; background-color: #f1f5f9; color: #475569;">
+                                            <i class="bi bi-person-fill fs-5"></i>
+                                        </div>
+                                        <span class="fw-semibold">@member["First_Name"] @member["Last_Name"]</span>
+                                    </div>
+                                </td>
+                                <td class="text-muted">@member["Email"]</td>
+                                <td>
+                                    <span class="badge @(isLead ? "bg-info text-dark" : "bg-light text-dark border")">
+                                        @member["Member_Role"]
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <form method="post"
+                                          action="?handler=RemoveMember"
+                                          class="d-inline"
+                                          onsubmit="return confirm('Remove this member from the subteam?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="removeMemberID" value="@member["UserID"]" />
+                                        <input type="hidden" name="removeSubteamID" value="@Model.SubteamID" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger px-3">
+                                            <i class="bi bi-trash-fill me-1"></i> Remove
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-5 text-center text-muted">
+                No members currently in this subteam. Click <strong>+</strong> to add one.
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ADD MEMBER MODAL -->
+<div class="modal fade" id="addMemberModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content wf-card border-0 shadow-lg">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold">Add Member to @Model.SelectedSubteamName</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="?handler=AddMember">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="SubteamID" value="@Model.SubteamID" />
+
+                <div class="modal-body pt-3">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Select Member</label>
+                        <select name="SelectedMemberID" class="form-select bg-light" required>
+                            <option value="">Choose a member...</option>
+                            @foreach (System.Data.DataRow m in Model.AvailableMembers.Rows)
+                            {
+                                <option value="@m["UserID"]">
+                                    @m["First_Name"] @m["Last_Name"] (@m["Email"])
+                                </option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="submit" class="btn btn-eurus px-4">Add Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

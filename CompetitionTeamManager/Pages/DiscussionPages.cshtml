@@ -1,0 +1,271 @@
+﻿@page
+@using System.Data
+@model CompetitionTeamManager.Pages.DiscussionPagesModel
+@{
+    ViewData["Title"] = "Discussion Pages";
+}
+
+<style>
+    .hero-eurus {
+        padding: 45px 0;
+    }
+
+    .eurus-discussion-row {
+        border: 1px solid #e3f1f3;
+        border-left: 4px solid #2bb3c0;
+        border-radius: 0.5rem;
+        background-color: #ffffff;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .eurus-discussion-row:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(43, 179, 192, 0.12);
+    }
+    .eurus-discussion-link {
+        color: #24343b;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 1.1rem;
+        transition: color 0.2s ease;
+    }
+    .eurus-discussion-link:hover {
+        color: #2bb3c0;
+    }
+    .eurus-subteam-badge {
+        background-color: #e4f7f9;
+        color: #1b8f9b;
+        border: 1px solid #bfe9ee;
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+</style>
+
+<!-- EURUS Top Banner -->
+<section class="hero-eurus">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h1 class="fw-bold mb-1">Discussion Pages</h1>
+                <p class="mb-0 opacity-75">Collaborate across subteams, share updates, and discuss project feasibility.</p>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-white text-dark px-3 py-2">Role: @Model.Role</span>
+                <button type="button"
+                        class="btn btn-light fw-semibold text-dark d-inline-flex align-items-center gap-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#createDiscussionModal">
+                    <i class="bi bi-plus-circle-fill" style="color: #2bb3c0;"></i>
+                    Create New Discussion
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Main Content Section -->
+<section class="section py-5">
+    <div class="container">
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger mb-4">@TempData["ErrorMessage"]</div>
+        }
+
+        <div class="card card-eurus shadow-sm p-4 p-md-5">
+            <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom">
+                <h4 class="fw-bold mb-0" style="color: #24343b;">
+                    <i class="bi bi-chat-square-text-fill me-2" style="color: #2bb3c0;"></i>Discussion Pages
+                </h4>
+                <button type="button"
+                        class="btn btn-eurus btn-sm d-inline-flex align-items-center gap-1"
+                        data-bs-toggle="modal"
+                        data-bs-target="#createDiscussionModal">
+                    <i class="bi bi-plus-lg"></i> New Thread
+                </button>
+            </div>
+
+            @if (Model.DiscussionPages.Rows.Count == 0)
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-chat-dots fs-1 d-block mb-2" style="color: #2bb3c0;"></i>
+                    No discussion pages created yet. Start the first thread above!
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (DataRow row in Model.DiscussionPages.Rows)
+                    {
+                        int pageId = Convert.ToInt32(row["page_ID"]);
+                        string title = Convert.ToString(row["title"]) ?? "Untitled Discussion";
+                        string topic = Convert.ToString(row["topic"]) ?? "";
+                        string createdBy = Convert.ToString(row["CreatedBy"]) ?? "Team Member";
+                        string subteams = Convert.ToString(row["Subteams"]) ?? "General";
+                        int creatorId = row["User_ID"] != DBNull.Value ? Convert.ToInt32(row["User_ID"]) : 0;
+
+                        string dateText = "";
+                        if (row["creation_date"] != DBNull.Value)
+                        {
+                            dateText = Convert.ToDateTime(row["creation_date"]).ToString("dd MMM yyyy");
+                        }
+
+                        bool canModify = (Model.Role == "Admin" || (Model.UserId > 0 && creatorId == Model.UserId));
+
+                        <div class="eurus-discussion-row p-3 p-md-4">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div class="flex-grow-1">
+                                    <!-- Discussion Title Link -->
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <a asp-page="/DiscussionPage" asp-route-id="@pageId" class="eurus-discussion-link">
+                                            @title
+                                        </a>
+                                        <span class="badge rounded-pill eurus-subteam-badge">
+                                            <i class="bi bi-diagram-3 me-1"></i>@subteams
+                                        </span>
+                                    </div>
+
+                                    <!-- Discussion Topic Summary -->
+                                    <p class="text-secondary mb-2">@topic</p>
+
+                                    <!-- Metadata Footer -->
+                                    <div class="small text-muted d-flex flex-wrap align-items-center gap-3">
+                                        <span><i class="bi bi-person-circle me-1"></i>Started by <strong>@createdBy</strong></span>
+                                        @if (!string.IsNullOrEmpty(dateText))
+                                        {
+                                            <span><i class="bi bi-calendar3 me-1"></i>@dateText</span>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Open Chat + Edit / Delete Controls -->
+                                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                    <a asp-page="/DiscussionPage" asp-route-id="@pageId" class="btn btn-sm btn-eurus me-1">
+                                        Open <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+
+                                    @if (canModify)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary border-0"
+                                                title="Edit Discussion Page"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editDiscussionModal"
+                                                data-id="@pageId"
+                                                data-title="@title"
+                                                data-topic="@topic"
+                                                onclick="populateEditDiscussion(this)">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+
+                                        <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Delete this discussion page and all its messages?');">
+                                            <input type="hidden" name="id" value="@pageId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Delete Discussion Page">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- CREATE NEW DISCUSSION MODAL -->
+<div class="modal fade" id="createDiscussionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header text-white" style="background-color: #2bb3c0;">
+                    <h5 class="modal-title fw-semibold text-white">Create New Discussion</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: #24343b;">Title</label>
+                        <input asp-for="Title" class="form-control" placeholder="e.g., Braking System Feasibility Discussion" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: #24343b;">Topic</label>
+                        <textarea asp-for="Topic" class="form-control" rows="3" placeholder="Describe what this discussion is about..." required></textarea>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold" style="color: #24343b;">Associated Subteam(s)</label>
+                        @if (Model.Subteams.Rows.Count == 0)
+                        {
+                            <p class="text-muted small mb-0">No subteams found in the database.</p>
+                        }
+                        else
+                        {
+                            <div class="border rounded p-3 bg-light" style="max-height: 160px; overflow-y: auto;">
+                                @foreach (DataRow sub in Model.Subteams.Rows)
+                                {
+                                    int subId = Convert.ToInt32(sub["Subteam_ID"]);
+                                    string subName = Convert.ToString(sub["Subteam_Name"]) ?? "Subteam";
+
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               name="SelectedSubteamIds"
+                                               value="@subId"
+                                               id="subteam_@subId" />
+                                        <label class="form-check-label" for="subteam_@subId">@subName</label>
+                                    </div>
+                                }
+                            </div>
+                            <div class="form-text">Select one or more subteams participating in this discussion.</div>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-eurus px-4">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT DISCUSSION MODAL -->
+<div class="modal fade" id="editDiscussionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header text-white" style="background-color: #2bb3c0;">
+                    <h5 class="modal-title fw-semibold text-white">Edit Discussion Page</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <input asp-for="TargetPageId" type="hidden" id="editDiscussionId" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: #24343b;">Title</label>
+                        <input asp-for="Title" id="editDiscussionTitle" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="color: #24343b;">Topic</label>
+                        <textarea asp-for="Topic" id="editDiscussionTopic" class="form-control" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-eurus px-4">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function populateEditDiscussion(button) {
+        document.getElementById("editDiscussionId").value = button.getAttribute("data-id");
+        document.getElementById("editDiscussionTitle").value = button.getAttribute("data-title");
+        document.getElementById("editDiscussionTopic").value = button.getAttribute("data-topic");
+    }
+</script>

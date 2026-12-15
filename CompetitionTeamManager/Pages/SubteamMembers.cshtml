@@ -1,0 +1,138 @@
+﻿@page
+@model CompetitionTeamManager.Pages.SubteamMembersModel
+
+@{
+    ViewData["Title"] = "Subteam Members";
+}
+
+<div class="container py-5">
+    @if (!Model.SubteamFound)
+    {
+        <div class="alert alert-warning">@Model.PageMessage</div>
+        <a asp-page="/Subteams" class="btn btn-outline-secondary">Back to Subteams</a>
+    }
+    else
+    {
+        var subteam = Model.SubteamDetails.Rows[0];
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <a asp-page="/SubteamPage" asp-route-subteamID="@Model.SubteamID" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to @subteam["Subteam_Name"]
+            </a>
+
+            @if (Model.CanManageThisSubteam)
+            {
+                <a asp-page="/SubteamLeadMembers" asp-route-subteamID="@Model.SubteamID" class="btn btn-eurus btn-sm">
+                    <i class="bi bi-people-fill me-1"></i> Manage Members
+                </a>
+            }
+        </div>
+
+        <!-- Subteam Header Card -->
+        <div class="wf-card p-4 mb-4">
+            <div class="row align-items-center g-4">
+                <div class="col-md-4">
+                    <div class="rounded-3 d-flex flex-column align-items-center justify-content-center p-4"
+                         style="background-color: var(--eurus-light); color: var(--eurus-dark); min-height: 150px;">
+                        <i class="bi bi-people-fill" style="font-size: 3rem;"></i>
+                        <span class="fw-semibold mt-2">@Model.Members.Rows.Count Members</span>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <h3 class="fw-bold mb-2" style="color: #1E293B;">@subteam["Subteam_Name"]</h3>
+                    <p class="text-muted mb-2">
+                        @(subteam["Subteam_Description"] == DBNull.Value
+                            ? "No description available."
+                            : subteam["Subteam_Description"])
+                    </p>
+                    <small class="text-secondary">Team: @subteam["Team_Name"]</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Two-Column Layout: Subteam Head (Left) + Members List (Right) -->
+        <div class="row g-4">
+            <!-- Left: Subteam Head(s) -->
+            <div class="col-lg-4">
+                <div class="wf-card p-4 h-100">
+                    <h5 class="fw-bold mb-3" style="color: var(--eurus-dark);">Subteam Head</h5>
+
+                    @if (Model.SubteamLeads.Rows.Count > 0)
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (System.Data.DataRow lead in Model.SubteamLeads.Rows)
+                            {
+                                <div class="d-flex align-items-center gap-3 pb-3 border-bottom">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                                         style="width: 56px; height: 56px; background-color: var(--eurus-light); color: var(--eurus-dark);">
+                                        <i class="bi bi-person-fill fs-3"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-bold">@lead["First_Name"] @lead["Last_Name"]</div>
+                                        <div class="small text-muted">@lead["Email"]</div>
+                                        <div class="mt-2 d-flex gap-2">
+                                            <a href="mailto:@lead["Email"]" class="text-decoration-none" style="color: var(--eurus-dark);" title="Email Lead">
+                                                <i class="bi bi-envelope-fill fs-5"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted small mb-0">No subteam head assigned yet.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Right: Subteam Members -->
+            <div class="col-lg-8">
+                <div class="wf-card p-4 h-100">
+                    <h5 class="fw-bold mb-3" style="color: #1E293B;">Members</h5>
+
+                    @if (Model.Members.Rows.Count > 0)
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (System.Data.DataRow member in Model.Members.Rows)
+                            {
+                                bool isLead = member["Member_Role"]?.ToString() == "Subteam Lead";
+                                <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                             style="width: 44px; height: 44px; background-color: #f1f5f9; color: #475569;">
+                                            <i class="bi bi-person-fill fs-4"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">
+                                                @member["First_Name"] @member["Last_Name"]
+                                                <span class="badge ms-2 @(isLead ? "bg-info text-dark" : "bg-light text-dark border")">
+                                                    @member["Member_Role"]
+                                                </span>
+                                            </div>
+                                            <div class="small text-muted">
+                                                @member["Email"]
+                                                @if (member["Team_join_date"] != DBNull.Value)
+                                                {
+                                                    <span> • Joined @Convert.ToDateTime(member["Team_join_date"]).ToString("dd/MM/yyyy")</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <a href="mailto:@member["Email"]" class="btn btn-sm btn-outline-secondary" title="Email Member">
+                                        <i class="bi bi-envelope-fill"></i>
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted small mb-0">No active members in this subteam yet.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

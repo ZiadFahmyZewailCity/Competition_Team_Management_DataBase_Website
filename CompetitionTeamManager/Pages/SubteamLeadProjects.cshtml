@@ -1,0 +1,286 @@
+﻿@page
+@model CompetitionTeamManager.Pages.SubteamLeadProjectsModel
+
+@{
+    ViewData["Title"] = "Subteam Lead Projects";
+}
+
+<div class="container py-5">
+
+    @if (!string.IsNullOrEmpty(Model.PageMessage))
+    {
+        <div class="alert alert-info alert-dismissible fade show mb-4" role="alert">
+            @Model.PageMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Main Projects Table Card matching Frame 16 -->
+    <div class="wf-card overflow-hidden">
+        <div class="p-4 bg-white border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="mb-1 fw-bold" style="color: #1E293B;">Projects</h3>
+                <p class="text-muted small mb-0">Manage projects assigned to your subteam(s)</p>
+            </div>
+
+            <!-- Plus (+) Circle Button matching Wireframe -->
+            <button type="button"
+                    class="btn btn-eurus rounded-circle d-flex align-items-center justify-content-center shadow-sm"
+                    style="width: 44px; height: 44px; font-size: 1.4rem;"
+                    data-bs-toggle="modal"
+                    data-bs-target="#addProjectModal"
+                    title="Add New Project"
+                    disabled="@(Model.Subteams.Rows.Count == 0)">
+                <i class="bi bi-plus-lg"></i>
+            </button>
+        </div>
+
+        @if (Model.Projects.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table wf-table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Start Date</th>
+                            <th>Progress</th>
+                            <th>Subteam</th>
+                            <th>Visibility</th>
+                            <th class="text-center" style="width: 120px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow project in Model.Projects.Rows)
+                        {
+                            string status = project["Project_Status"]?.ToString() ?? "Planning";
+                            string badgeStyle = status == "Completed"
+                                ? "background-color: #DCFCE7; color: #166534;"
+                                : status == "In Progress"
+                                    ? "background-color: #E0F2FE; color: #075985;"
+                                    : "background-color: #FEF3C7; color: #92400E;";
+
+                            bool isVis = project["Project_IsVisible"] != DBNull.Value && Convert.ToBoolean(project["Project_IsVisible"]);
+
+                            <tr>
+                                <td class="fw-semibold">@project["Project_Name"]</td>
+
+                                <td class="text-muted">
+                                    @if (project["P_Start_Date_Day"] == DBNull.Value ||
+                                         project["P_Start_Date_Month"] == DBNull.Value ||
+                                         project["P_Start_Date_Year"] == DBNull.Value)
+                                    {
+                                        <span>-</span>
+                                    }
+                                    else
+                                    {
+                                        @($"{project["P_Start_Date_Day"]}/{project["P_Start_Date_Month"]}/{project["P_Start_Date_Year"]}")
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-2 fw-medium" style="@badgeStyle">
+                                        @status
+                                    </span>
+                                </td>
+
+                                <td class="text-muted">@project["Subteam_Name"]</td>
+
+                                <td>
+                                    @if (isVis)
+                                    {
+                                        <span class="badge bg-light text-dark border">Public</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary">Members Only</span>
+                                    }
+                                </td>
+
+                                <!-- Trash & Pencil Icons matching Wireframe -->
+                                <td class="text-center">
+                                    <div class="d-inline-flex align-items-center gap-2">
+                                        <!-- Delete Icon -->
+                                        <form method="post"
+                                              action="?handler=RemoveProject"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Are you sure you want to remove this project from your subteam?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="RemoveProjectID" value="@project["Project_ID"]" />
+                                            <input type="hidden" name="RemoveSubteamID" value="@project["Subteam_ID"]" />
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger border-0"
+                                                    title="Remove Project">
+                                                <i class="bi bi-trash-fill fs-5"></i>
+                                            </button>
+                                        </form>
+
+                                        <!-- Edit Pencil Icon -->
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary border-0"
+                                                title="Edit Project"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editProjectModal"
+                                                data-id="@project["Project_ID"]"
+                                                data-subteam="@project["Subteam_ID"]"
+                                                data-name="@project["Project_Name"]"
+                                                data-status="@status"
+                                                data-day="@project["P_Start_Date_Day"]"
+                                                data-month="@project["P_Start_Date_Month"]"
+                                                data-year="@project["P_Start_Date_Year"]"
+                                                data-visible="@isVis.ToString().ToLower()">
+                                            <i class="bi bi-pencil-fill fs-5"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-5 text-center text-muted">
+                No projects found for your subteam. Click <strong>+</strong> to add one.
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ADD PROJECT POP-UP MODAL (Matching Frame 16 Pop-up) -->
+<div class="modal fade" id="addProjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content wf-card border-0 shadow-lg">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold">Add New Project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="?handler=AddProject">
+                @Html.AntiForgeryToken()
+                <div class="modal-body pt-3">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Project Name</label>
+                        <input type="text" name="ProjectName" class="form-control bg-light" placeholder="Enter project name" maxlength="150" required />
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold small">Subteam</label>
+                            <select name="SelectedSubteamID" class="form-select bg-light" required>
+                                <option value="">Select subteam</option>
+                                @foreach (System.Data.DataRow subteam in Model.Subteams.Rows)
+                                {
+                                    <option value="@subteam["Subteam_ID"]">@subteam["Subteam_Name"]</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold small">Progress / Status</label>
+                            <select name="ProjectStatus" class="form-select bg-light">
+                                <option value="Planning">Planning</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <label class="form-label fw-semibold small">Start Date</label>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <input type="number" name="StartDay" class="form-control bg-light" placeholder="Day" min="1" max="31" required />
+                        </div>
+                        <div class="col-4">
+                            <input type="number" name="StartMonth" class="form-control bg-light" placeholder="Month" min="1" max="12" required />
+                        </div>
+                        <div class="col-4">
+                            <input type="number" name="StartYear" class="form-control bg-light" placeholder="Year" min="2000" max="9999" required />
+                        </div>
+                    </div>
+
+                    <div class="form-check">
+                        <input type="checkbox" name="IsVisible" value="true" class="form-check-input" id="addIsVisible" checked />
+                        <input type="hidden" name="IsVisible" value="false" />
+                        <label class="form-check-label small" for="addIsVisible">Make project publicly visible</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="submit" class="btn btn-eurus px-4">Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT PROJECT POP-UP MODAL -->
+<div class="modal fade" id="editProjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content wf-card border-0 shadow-lg">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold">Edit Project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="?handler=EditProject">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="EditProjectID" id="editProjectId" />
+                <input type="hidden" name="EditSubteamID" id="editSubteamId" />
+
+                <div class="modal-body pt-3">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Project Name</label>
+                        <input type="text" name="EditProjectName" id="editProjectName" class="form-control bg-light" maxlength="150" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Progress / Status</label>
+                        <select name="EditProjectStatus" id="editProjectStatus" class="form-select bg-light">
+                            <option value="Planning">Planning</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+
+                    <label class="form-label fw-semibold small">Start Date</label>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <input type="number" name="EditStartDay" id="editStartDay" class="form-control bg-light" min="1" max="31" required />
+                        </div>
+                        <div class="col-4">
+                            <input type="number" name="EditStartMonth" id="editStartMonth" class="form-control bg-light" min="1" max="12" required />
+                        </div>
+                        <div class="col-4">
+                            <input type="number" name="EditStartYear" id="editStartYear" class="form-control bg-light" min="2000" max="9999" required />
+                        </div>
+                    </div>
+
+                    <div class="form-check">
+                        <input type="checkbox" name="EditIsVisible" value="true" class="form-check-input" id="editIsVisible" />
+                        <input type="hidden" name="EditIsVisible" value="false" />
+                        <label class="form-check-label small" for="editIsVisible">Make project publicly visible</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="submit" class="btn btn-eurus px-4">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const editModal = document.getElementById('editProjectModal');
+        if (editModal) {
+            editModal.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                document.getElementById('editProjectId').value = btn.getAttribute('data-id');
+                document.getElementById('editSubteamId').value = btn.getAttribute('data-subteam');
+                document.getElementById('editProjectName').value = btn.getAttribute('data-name');
+                document.getElementById('editProjectStatus').value = btn.getAttribute('data-status');
+                document.getElementById('editStartDay').value = btn.getAttribute('data-day');
+                document.getElementById('editStartMonth').value = btn.getAttribute('data-month');
+                document.getElementById('editStartYear').value = btn.getAttribute('data-year');
+                document.getElementById('editIsVisible').checked = (btn.getAttribute('data-visible') === 'true');
+            });
+        }
+    </script>
+}

@@ -92,8 +92,8 @@ CREATE TABLE PROJECT (
 CREATE TABLE TASK (
     Task_ID            INT PRIMARY KEY,
     Task_Title         VARCHAR(150) NOT NULL,
-    Task_Description   TEXT,
-    Task_Deliverables  TEXT,
+    Task_Description   VARCHAR(MAX),
+    Task_Deliverables  VARCHAR(MAX),
     Task_Status        VARCHAR(30),
     Task_Priority      VARCHAR(20),
     T_Start_Date_Day   INT,
@@ -101,12 +101,15 @@ CREATE TABLE TASK (
     T_Start_Date_Year  INT,
     T_Due_Date_Day     INT,
     T_Due_Date_Month   INT,
+    T_Due_Date_Year    INT,
     Project_ID         INT NOT NULL,
     Subteam_ID         INT NOT NULL,
-    Lead_Member_ID     INT,
+    Lead_Member_ID     INT NOT NULL,
+    Timeline_ID        INT NULL,
     FOREIGN KEY (Project_ID)     REFERENCES PROJECT(Project_ID),
     FOREIGN KEY (Subteam_ID)     REFERENCES SUBTEAM(Subteam_ID),
-    FOREIGN KEY (Lead_Member_ID) REFERENCES MEMBER(UserID)
+    FOREIGN KEY (Lead_Member_ID) REFERENCES MEMBER(UserID),
+    FOREIGN KEY (Timeline_ID)    REFERENCES [TIMELINE](timeLine_ID)
 );
 
 /* Document table */
@@ -368,3 +371,5 @@ CREATE TABLE [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (
     FOREIGN KEY (Subteam_ID) REFERENCES [SUBTEAM](Subteam_ID),
     FOREIGN KEY (page_ID)    REFERENCES [DISCUSSION_PAGE](page_ID)
 );
+
+

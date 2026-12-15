@@ -1,0 +1,92 @@
+﻿@page
+@model CompetitionTeamManager.Pages.ProjectsModel
+
+@{
+    ViewData["Title"] = "Projects";
+}
+
+<div class="container py-5">
+    <div class="wf-card overflow-hidden">
+        <!-- Card Header -->
+        <div class="p-4 bg-white border-bottom d-flex justify-content-between align-items-center">
+            <h3 class="mb-0 fw-bold" style="color: #1E293B;">Projects</h3>
+            <span class="badge rounded-pill px-3 py-2" style="background-color: var(--eurus-light); color: var(--eurus-dark);">
+                @Model.Projects.Rows.Count Total Projects
+            </span>
+        </div>
+
+        @if (Model.Projects.Rows.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table wf-table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>Start Date</th>
+                            <th>Progress</th>
+                            <th>Subteam(s)</th>
+                            <th>Visibility</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow project in Model.Projects.Rows)
+                        {
+                            string status = project["Project_Status"]?.ToString() ?? "Planning";
+                            string badgeStyle = status == "Completed"
+                                ? "background-color: #DCFCE7; color: #166534;"
+                                : status == "In Progress"
+                                    ? "background-color: #E0F2FE; color: #075985;"
+                                    : "background-color: #FEF3C7; color: #92400E;";
+
+                            <tr>
+                                <td class="fw-semibold">@project["Project_Name"]</td>
+
+                                <td class="text-muted">
+                                    @if (project["P_Start_Date_Day"] == DBNull.Value ||
+                                         project["P_Start_Date_Month"] == DBNull.Value ||
+                                         project["P_Start_Date_Year"] == DBNull.Value)
+                                    {
+                                        <span>-</span>
+                                    }
+                                    else
+                                    {
+                                        @($"{project["P_Start_Date_Day"]}/{project["P_Start_Date_Month"]}/{project["P_Start_Date_Year"]}")
+                                    }
+                                </td>
+
+                                <td>
+                                    <span class="badge rounded-pill px-3 py-2 fw-medium" style="@badgeStyle">
+                                        @status
+                                    </span>
+                                </td>
+
+                                <td class="text-muted">
+                                    @(project["Subteam_Names"] == DBNull.Value
+                                        ? "Not assigned"
+                                        : project["Subteam_Names"])
+                                </td>
+
+                                <td>
+                                    @if (project["Project_IsVisible"] != DBNull.Value && Convert.ToBoolean(project["Project_IsVisible"]))
+                                    {
+                                        <span class="badge bg-light text-dark border">Public</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary">Members Only</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-5 text-center text-muted">
+                No projects found.
+            </div>
+        }
+    </div>
+</div>

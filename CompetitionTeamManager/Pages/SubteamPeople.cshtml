@@ -1,0 +1,167 @@
+@page
+@model CompetitionTeamManager.Pages.SubteamPeopleModel
+
+@{
+    ViewData["Title"] = "Subteam People";
+}
+
+<div class="container mt-4">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    <h2>Subteam People (Subteam Leadership)</h2>
+    <p>View and manage the Subteam Lead assigned to this subteam.</p>
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <h3>Assigned Leads</h3>
+            <p id="totalCount">@Model.Members.Count</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Active</h3>
+            <p id="activeCount">@Model.Members.Count(m => m.IsActive)</p>
+        </div>
+
+        <div class="stat-card">
+            <h3>Inactive</h3>
+            <p id="inactiveCount">@Model.Members.Count(m => !m.IsActive)</p>
+        </div>
+    </div>
+
+    <div class="search-container">
+        <input type="text"
+               id="searchInput"
+               onkeyup="filterMembers()"
+               placeholder="Search by name, email or major..." />
+    </div>
+
+    @if (Model.IsAdmin)
+    {
+        <button class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+            + Assign / Change Subteam Lead
+        </button>
+    }
+
+    <table class="table table-bordered table-striped" id="membersTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Major</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="membersBody">
+            @foreach (var member in Model.Members)
+            {
+                <tr>
+                    <td>@member.UserID</td>
+                    <td>@member.Name</td>
+                    <td>@member.Email</td>
+                    <td>@member.Major</td>
+                    <td>
+                        @if (member.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactive</span>
+                        }
+                    </td>
+                    <td class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-info text-white" onclick="viewMember(this)">
+                            View
+                        </button>
+                        @if (Model.IsAdmin)
+                        {
+                            <form method="post" asp-page-handler="RemoveMember" asp-route-memberId="@member.UserID" class="d-inline"
+                                  onsubmit="return confirm('Are you sure you want to remove this Subteam Lead?');">
+                                <input type="hidden" asp-for="SubteamId" />
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    Remove
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- Assign / Edit Subteam Lead Modal (Admin Only) -->
+<div class="modal fade" id="addMemberModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" asp-page-handler="AddMember" class="modal-content">
+            <input type="hidden" asp-for="SubteamId" />
+            <div class="modal-header">
+                <h5 class="modal-title">Assign / Change Subteam Lead</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Member User ID</label>
+                    <input type="number" asp-for="MemberIdInput" class="form-control" placeholder="e.g. 2" min="1" required />
+                    <small class="text-muted">Enter an existing Member ID to assign as the Subteam Lead.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Subteam Lead</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- View Details Modal -->
+<div class="modal fade" id="viewMemberModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Subteam Lead Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="memberDetailsBody">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function filterMembers() {
+            const input = document.getElementById("searchInput").value.toLowerCase();
+            const rows = document.querySelectorAll("#membersBody tr");
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(input) ? "" : "none";
+            });
+        }
+
+        function viewMember(btn) {
+            const row = btn.closest("tr");
+            const cells = row.querySelectorAll("td");
+
+            document.getElementById("memberDetailsBody").innerHTML = `
+                <p><strong>User ID:</strong> ${cells[0].innerText}</p>
+                <p><strong>Name:</strong> ${cells[1].innerText}</p>
+                <p><strong>Email:</strong> ${cells[2].innerText}</p>
+                <p><strong>Major:</strong> ${cells[3].innerText}</p>
+                <p><strong>Status:</strong> ${cells[4].innerText}</p>
+            `;
+
+            const modal = new bootstrap.Modal(document.getElementById('viewMemberModal'));
+            modal.show();
+        }
+    </script>
+}

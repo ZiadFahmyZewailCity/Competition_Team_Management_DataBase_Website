@@ -1,0 +1,68 @@
+﻿@page
+@model CompetitionTeamManager.Pages.TeamMembersModel
+@{
+    ViewData["Title"] = "Team Members";
+}
+
+<section class="section">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+            <h2 class="m-0">Team Members</h2>
+
+            <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                <div class="btn-group" role="group">
+                    <input type="radio" class="btn-check" name="SearchBy" value="name" id="byName"
+                           checked="@(Model.SearchBy != "subteam")" />
+                    <label class="btn btn-outline-secondary rounded-start-pill" for="byName">Search By Name</label>
+
+                    <input type="radio" class="btn-check" name="SearchBy" value="subteam" id="bySub"
+                           checked="@(Model.SearchBy == "subteam")" />
+                    <label class="btn btn-outline-secondary rounded-end-pill" for="bySub">Sub-team</label>
+                </div>
+
+                <div class="input-group" style="width: 260px;">
+                    <input type="search" name="SearchTerm" value="@Model.SearchTerm"
+                           class="form-control" placeholder="Type to search..." />
+                    @if (!string.IsNullOrEmpty(Model.SearchTerm))
+                    {
+                        <a asp-page="/TeamMembers" class="btn btn-outline-secondary" title="Clear">&times;</a>
+                    }
+                    <button type="submit" class="btn" style="background-color:#2bb3c0; color:white;"><i class="bi bi-search"></i></button>
+                </div>
+            </form>
+        </div>
+
+        @if (Model.Members.Rows.Count > 0)
+        {
+            <div class="table-responsive shadow-sm rounded">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Sub-team</th>
+                            <th>Projects</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (System.Data.DataRow m in Model.Members.Rows)
+                        {
+                            <tr>
+                                <td>
+                                   
+                                    @m["First_Name"] @m["Last_Name"]
+                                </td>
+                                <td>@m["Subteam_Name"]</td>
+                                <td>@m["Projects"]</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p>No members found.</p>
+        }
+    </div>
+</section>
