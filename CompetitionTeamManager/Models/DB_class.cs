@@ -11,7 +11,7 @@ namespace CompetitionTeamManager.Models
         public DB_class()
         {
             string connectionString =
-                "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+            "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
 
             _conn = new SqlConnection(connectionString);
         }
@@ -2189,7 +2189,7 @@ namespace CompetitionTeamManager.Models
                     Event_ID,
                     Event_Title,
                     Event_Description,
-                    DATEFROMPARTS(Event_Date_Year, Event_Date_Month, Event_Date_Day) AS Event_Date
+                    TRY_CONVERT(DATE, CONCAT(Event_Date_Year, '-', Event_Date_Month, '-', Event_Date_Day)) AS Event_Date
                 FROM [EVENT]
                 ORDER BY Event_Date_Year ASC, Event_Date_Month ASC, Event_Date_Day ASC;";
             try
@@ -2227,8 +2227,9 @@ namespace CompetitionTeamManager.Models
                 JOIN [PROJECT] P                ON T.Project_ID = P.Project_ID
                 JOIN [SUBTEAM] S                ON T.Subteam_ID = S.Subteam_ID
                 WHERE MWT.Member_ID = @MemberID
-                ORDER BY T.T_Due_Date_Year ASC, T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
-
+              ORDER BY
+                    CASE WHEN T.T_Due_Date_Year IS NULL THEN 1 ELSE 0 END,
+                    T.T_Due_Date_Year ASC, T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
             try
             {
                 _conn.Open();
@@ -2298,7 +2299,9 @@ namespace CompetitionTeamManager.Models
                     ), 'Unassigned') AS AssignedTo
                 FROM [TASK] T
                 WHERE T.Subteam_ID = @SubteamID
-                ORDER BY T.T_Due_Date_Year ASC, T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
+               ORDER BY
+                 CASE WHEN T.T_Due_Date_Year IS NULL THEN 1 ELSE 0 END,
+                    T.T_Due_Date_Year ASC, T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
 
             try
             {

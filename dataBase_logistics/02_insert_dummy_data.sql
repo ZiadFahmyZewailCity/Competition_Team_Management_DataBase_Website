@@ -385,6 +385,11 @@ VALUES
     (19, 'Test Dump-Load Resistor Heatsink', 'Measure heatsink temperature at 1.5 kW continuous load.', 'Thermal camera images + log', 'In Progress', 'Medium', 19, 11, 2026, 21, 12, 20, 18, 37),
     (20, 'Measure Blade Trailing-Edge Noise', 'Analyze FFT acoustic spectrum with serrated tape.', 'dBA vs frequency plot', 'Pending', 'Low', 26, 11, 2026, 30, 12, 11, 19, 35);
 
+
+    /* Fix: seed tasks had no due year */
+UPDATE [TASK] SET T_Due_Date_Year = 2026 WHERE T_Due_Date_Year IS NULL;
+
+
 /* 3.9 [DISCUSSION_PAGE] (20 tuples) */
 INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
 VALUES
