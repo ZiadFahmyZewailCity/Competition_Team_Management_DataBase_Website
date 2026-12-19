@@ -11,7 +11,7 @@ namespace CompetitionTeamManager.Models
         public DB_class()
         {
             string connectionString =
-            "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+                "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
 
             _conn = new SqlConnection(connectionString);
         }
@@ -71,6 +71,9 @@ namespace CompetitionTeamManager.Models
 
         // Get All Projects for Member View
 
+        // DUAA: Retrieves all projects for the Member Projects page.
+        // DUAA: LEFT JOIN keeps projects even when no subteam is linked to them.
+        // DUAA: STRING_AGG combines the names of all subteams working on each project.
         public DataTable GetProjects()
         {
             DataTable DT = new DataTable();
@@ -178,6 +181,8 @@ namespace CompetitionTeamManager.Models
 
         // Get Projects for Subteam Lead
 
+        // DUAA: Retrieves projects that belong to the subteams managed by the given Subteam Lead.
+        // DUAA: memberID is used to find the lead's subteams through LEADS_SUBTEAM.
         public DataTable GetProjectsForSubteamLead(int memberID)
         {
             DataTable DT = new DataTable();
@@ -234,6 +239,9 @@ namespace CompetitionTeamManager.Models
 
         // Add Project
 
+        // DUAA: Adds a new project and creates its relationship with the selected subteam.
+        // DUAA: A transaction keeps both INSERT operations together: both succeed or the changes are rolled back.
+        // DUAA: ExecuteScalar reads the final SELECT result returned by the SQL query.
         public bool AddProject(
             int subteamID,
             string projectName,
@@ -325,6 +333,8 @@ namespace CompetitionTeamManager.Models
 
         // Update Project
 
+        // DUAA: Updates project information only when the project is linked to the selected subteam.
+        // DUAA: The transaction groups the existence check and UPDATE operation into one unit.
         public bool UpdateProject(
             int subteamID,
             int projectID,
@@ -410,6 +420,9 @@ namespace CompetitionTeamManager.Models
 
         // Remove Project from Subteam
 
+        // DUAA: Removes the relationship between a project and a subteam, not the project record itself.
+        // DUAA: The project is kept when it is linked to only one subteam, so it is not left without a subteam.
+        // DUAA: The transaction protects the link-count check and DELETE operation.
         public bool RemoveProjectFromSubteam(
             int subteamID,
             int projectID)
@@ -477,6 +490,7 @@ namespace CompetitionTeamManager.Models
 
         // Get All Subteams (Admin)
 
+        // DUAA: Retrieves the list of subteams for display in the relevant pages and selection lists.
         public DataTable GetAllSubteams()
         {
             DataTable DT = new DataTable();
@@ -513,6 +527,7 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteams for Subteam Lead
 
+        // DUAA: Retrieves only the subteams managed by the specified Subteam Lead.
         public DataTable GetSubteamsForSubteamLead(int memberID)
         {
             DataTable DT = new DataTable();
@@ -554,6 +569,8 @@ namespace CompetitionTeamManager.Models
 
         // Get All Subteams for Member View
 
+        // DUAA: Retrieves subteam information for the Member Subteams page.
+        // DUAA: STRING_AGG combines the names of the leads assigned to each subteam.
         public DataTable GetSubteamsForMemberView()
         {
             DataTable DT = new DataTable();
@@ -597,6 +614,7 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Details
 
+        // DUAA: Retrieves the selected subteam details together with its parent team name.
         public DataTable GetSubteamDetails(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -640,6 +658,7 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Leads
 
+        // DUAA: Retrieves active Subteam Leads assigned to the selected subteam.
         public DataTable GetSubteamLeads(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -684,6 +703,8 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Members
 
+        // DUAA: Retrieves active members of the selected subteam and displays each person's role.
+        // DUAA: CASE with EXISTS checks whether the member is also listed in LEADS_SUBTEAM.
         public DataTable GetSubteamMembers(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -743,6 +764,7 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Discussion Pages
 
+        // DUAA: Retrieves discussion pages associated with the selected subteam, including the creator name.
         public DataTable GetSubteamDiscussionPages(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -790,6 +812,8 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Upcoming Events
 
+        // DUAA: Retrieves upcoming events created by leads of the selected subteam.
+        // DUAA: TRY_CONVERT safely builds a date from the stored year, month, and day before comparing it with today.
         public DataTable GetSubteamUpcomingEvents(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -853,6 +877,8 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Documents
 
+        // DUAA: Retrieves documents attached to projects assigned to the selected subteam.
+        // DUAA: The result includes project information and the name of the user who uploaded each document.
         public DataTable GetSubteamDocuments(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -1928,40 +1954,67 @@ namespace CompetitionTeamManager.Models
         // Returns active members and leads belonging to the subteam(s) associated with a discussion page
         // Uses Query 3.2 (Adjusted)
         */
+        // DUAA: Retrieves the active users who should appear in the members panel of a discussion page.
+        // DUAA: Admins are included even when they are not assigned to one of the page's associated subteams.
+        // DUAA: The CASE expression gives Admin priority, then checks for Subteam Lead, otherwise labels the user Member.
         public DataTable sqlCommand_getGroupChatMembers(int pageId)
         {
             DataTable DT_name = new DataTable();
+            // DUAA: Issue #7 fix - include Admin accounts in the discussion members panel.
             string query = @"
-                SELECT DISTINCT
-                    U.UserID,
-                    U.First_Name + ' ' + U.Last_Name AS FullName,
-                    CASE
-                        WHEN EXISTS (
-                            SELECT 1
-                            FROM [LEADS_SUBTEAM] LS
-                            JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] S2 ON LS.Subteam_ID = S2.Subteam_ID
-                            WHERE LS.Member_ID = U.UserID AND S2.page_ID = @PageID
-                        ) THEN 'Subteam Lead'
-                        ELSE 'Member'
-                    END AS MemberRole
-                FROM [User] U
-                WHERE U.IsActive = 1
-                  AND (
-                      U.UserID IN (
-                          SELECT B.Member_ID
-                          FROM [BELONGS_TO] B
-                          JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP ON B.Subteam_ID = SADP.Subteam_ID
-                          WHERE SADP.page_ID = @PageID
-                      )
-                      OR U.UserID IN (
-                          SELECT LS.Member_ID
-                          FROM [LEADS_SUBTEAM] LS
-                          JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP ON LS.Subteam_ID = SADP.Subteam_ID
-                          WHERE SADP.page_ID = @PageID
-                      )
-                  )
-                ORDER BY FullName ASC;
-            ";
+    SELECT DISTINCT
+        U.UserID,
+        U.First_Name + ' ' + U.Last_Name AS FullName,
+        CASE  
+            WHEN EXISTS (
+                SELECT 1
+                FROM [Admin] A
+                WHERE A.UserID = U.UserID
+            ) THEN 'Admin'
+
+            WHEN EXISTS (
+                SELECT 1
+                FROM [LEADS_SUBTEAM] LS
+                JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] S2
+                    ON LS.Subteam_ID = S2.Subteam_ID
+                WHERE LS.Member_ID = U.UserID
+                  AND S2.page_ID = @PageID
+            ) THEN 'Subteam Lead'
+
+            ELSE 'Member'
+        END AS MemberRole
+
+    FROM [User] U
+
+    WHERE U.IsActive = 1
+      AND (
+          EXISTS (
+              SELECT 1
+              FROM [BELONGS_TO] B
+              JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP
+                  ON B.Subteam_ID = SADP.Subteam_ID
+              WHERE B.Member_ID = U.UserID
+                AND SADP.page_ID = @PageID
+          )
+
+          OR EXISTS (
+              SELECT 1
+              FROM [LEADS_SUBTEAM] LS
+              JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP
+                  ON LS.Subteam_ID = SADP.Subteam_ID
+              WHERE LS.Member_ID = U.UserID
+                AND SADP.page_ID = @PageID
+          )
+
+          OR EXISTS (
+              SELECT 1
+              FROM [Admin] A
+              WHERE A.UserID = U.UserID
+          )
+      )
+
+    ORDER BY FullName ASC;
+";
 
             try
             {
@@ -2109,52 +2162,95 @@ namespace CompetitionTeamManager.Models
         // TEAM MEMBERS PAGE (queries 3.1a + 3.1b)
         // searchBy = "name" or "subteam", searchTerm = "" shows everyone
         // ============================================================
-        public DataTable GetTeamMembers(string searchTerm, string searchBy)
+
+
+        // DUAA: Issue #5 fix - use EXISTS for subteam filtering so the main joins still return every subteam for the member.
+        // DUAA: Retrieves active team members and combines each member's subteam names and visible projects.
+        // DUAA: Name search filters by the member's full name; subteam search checks whether the member belongs to a matching subteam.
+        // DUAA: The EXISTS filter uses separate aliases (B3 and S3), leaving the main LEFT JOINs unfiltered.
+        // DUAA: This allows STRING_AGG to display all subteams for a matching member, not only the subteam used by the search.
+        public DataTable GetTeamMembers(string searchTerm, string searchBy) 
         {
             DataTable dt = new DataTable();
+
             string query = @"
-                SELECT
-                    U.UserID,
-                    U.First_Name,
-                    U.Last_Name,
-                    ISNULL(STRING_AGG(S.Subteam_Name, ', '), 'Unassigned') AS Subteam_Name,
-                    ISNULL((
-                        SELECT STRING_AGG(P.Project_Name, ', ')
-                        FROM [PROJECT] P
-                        WHERE P.Project_IsVisible = 1
-                          AND P.Project_ID IN (
-                              SELECT W.Project_ID
-                              FROM [BELONGS_TO] B2
-                              JOIN [SUBTEAM_WORKS_ON_PROJECT] W ON B2.Subteam_ID = W.Subteam_ID
-                              WHERE B2.Member_ID = U.UserID)
-                    ), 'None') AS Projects
-                FROM [User] U
-                JOIN [MEMBER] M          ON U.UserID     = M.UserID
-                LEFT JOIN [BELONGS_TO] B ON M.UserID     = B.Member_ID
-                LEFT JOIN [SUBTEAM] S    ON B.Subteam_ID = S.Subteam_ID
-                WHERE U.IsActive = 1
-                  AND (
-                        @SearchTerm = ''
-                     OR (@SearchBy = 'name'
-                         AND (U.First_Name + ' ' + U.Last_Name) LIKE '%' + @SearchTerm + '%')
-                     OR (@SearchBy = 'subteam'
-                         AND S.Subteam_Name LIKE '%' + @SearchTerm + '%')
+        SELECT
+            U.UserID,
+            U.First_Name,
+            U.Last_Name,
+
+            ISNULL(STRING_AGG(S.Subteam_Name, ', '), 'Unassigned') AS Subteam_Name,
+
+            ISNULL((
+                SELECT STRING_AGG(P.Project_Name, ', ')
+                FROM [PROJECT] P
+                WHERE P.Project_IsVisible = 1
+                  AND P.Project_ID IN (
+                      SELECT W.Project_ID
+                      FROM [BELONGS_TO] B2
+                      JOIN [SUBTEAM_WORKS_ON_PROJECT] W
+                          ON B2.Subteam_ID = W.Subteam_ID
+                      WHERE B2.Member_ID = U.UserID
                   )
-                GROUP BY U.UserID, U.First_Name, U.Last_Name
-                ORDER BY U.First_Name, U.Last_Name;";
+            ), 'None') AS Projects
+
+        FROM [User] U
+        JOIN [MEMBER] M
+            ON U.UserID = M.UserID
+
+        LEFT JOIN [BELONGS_TO] B
+            ON M.UserID = B.Member_ID
+
+        LEFT JOIN [SUBTEAM] S
+            ON B.Subteam_ID = S.Subteam_ID
+
+        WHERE U.IsActive = 1
+          AND (
+                @SearchTerm = ''
+
+             OR (@SearchBy = 'name'
+                 AND (U.First_Name + ' ' + U.Last_Name)
+                     LIKE '%' + @SearchTerm + '%')
+
+             OR (@SearchBy = 'subteam'
+                 AND EXISTS (
+                     SELECT 1
+                     FROM [BELONGS_TO] B3
+                     JOIN [SUBTEAM] S3
+                         ON B3.Subteam_ID = S3.Subteam_ID
+                     WHERE B3.Member_ID = U.UserID
+                       AND S3.Subteam_Name LIKE '%' + @SearchTerm + '%'
+                 ))
+          )
+
+        GROUP BY U.UserID, U.First_Name, U.Last_Name
+        ORDER BY U.First_Name, U.Last_Name;
+    ";
+
             try
             {
                 _conn.Open();
+
                 using SqlCommand cmd = new SqlCommand(query, _conn);
+
                 cmd.Parameters.AddWithValue("@SearchTerm", searchTerm ?? "");
                 cmd.Parameters.AddWithValue("@SearchBy", searchBy ?? "name");
+
                 using SqlDataReader reader = cmd.ExecuteReader();
                 dt.Load(reader);
             }
-            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
-            finally { _conn.Close(); }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                _conn.Close();
+            }
+
             return dt;
         }
+
         // ============================================================
         // GALLERY PAGE (query 8.5)
         // ============================================================
