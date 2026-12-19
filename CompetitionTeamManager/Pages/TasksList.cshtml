@@ -215,7 +215,7 @@
                                 class="btn btn-sm btn-warning"
                                 data-bs-toggle="modal"
                                 data-bs-target="#editTaskModal"
-                                onclick="openEditModal(@task.TaskID, '@task.Title.Replace("'", "\\'")', '@task.Description.Replace("'", "\\'")', '@task.Deliverables.Replace("'", "\\'")', '@task.Priority', '@task.Status', @task.DueDay, @task.DueMonth)">
+                                onclick="openEditModal(@task.TaskID, '@task.Title.Replace("'", "\\'")', '@task.Description.Replace("'", "\\'")', '@task.Deliverables.Replace("'", "\\'")', '@task.Priority', '@task.Status', @task.DueDay, @task.DueMonth,'@task.AssignedIds')">
                             Edit
                         </button>
                         <form method="post" asp-page-handler="DeleteTask" class="d-inline" onsubmit="return confirm('Delete this task?');">
@@ -371,15 +371,16 @@
             });
         }
 
-        function openEditModal(id, title, desc, deliv, priority, status, dueDay, dueMonth) {
-            document.getElementById("editTaskIdInput").value = id;
-            document.getElementById("editTitleInput").value = title;
-            document.getElementById("editDescInput").value = desc;
-            document.getElementById("editDelivInput").value = deliv;
-            document.getElementById("editPriorityInput").value = priority;
-            document.getElementById("editStatusInput").value = status;
-            document.getElementById("editDueDayInput").value = dueDay;
-            document.getElementById("editDueMonthInput").value = dueMonth;
-        }
+        function openEditModal(id, title, desc, deliv, priority, status, dueDay, dueMonth, assignedIds) {
+             document.getElementById("editTaskIdInput").value = id;
+             document.getElementById("editTitleInput").value = title;
+             document.getElementById("editDescInput").value = desc;
+             document.getElementById("editDelivInput").value = deliv;
+             document.getElementById("editPriorityInput").value = priority;
+             document.getElementById("editStatusInput").value = status;
+             document.getElementById("editDueDayInput").value = dueDay;
+             document.getElementById("editDueMonthInput").value = dueMonth;
+             document.getElementById("editAssigneesInput").value = assignedIds;
+      }
     </script>
 }
