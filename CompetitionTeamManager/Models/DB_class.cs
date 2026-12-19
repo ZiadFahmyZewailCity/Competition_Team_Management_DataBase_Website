@@ -2428,154 +2428,7 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
-        public void TasksList_CreateTask(
-            string title,
-            string description,
-            string deliverables,
-            string priority,
-            int dueDay,
-            int dueMonth,
-            int dueYear,
-            int projectId,
-            int subteamId,
-            int leadMemberId,
-            int assignedMemberId)
-        {
-            string query = @"
-                DECLARE @NextTaskID INT = (SELECT ISNULL(MAX(Task_ID), 0) + 1 FROM [TASK]);
-
-                INSERT INTO [TASK] (
-                    Task_ID, Task_Title, Task_Description, Task_Deliverables,
-                    Task_Status, Task_Priority,
-                    T_Start_Date_Day, T_Start_Date_Month, T_Start_Date_Year,
-                    T_Due_Date_Day, T_Due_Date_Month, T_Due_Date_Year,
-                    Project_ID, Subteam_ID, Lead_Member_ID
-                )
-                VALUES (
-                    @NextTaskID, @Title, @Description, @Deliverables,
-                    'Pending', @Priority,
-                    DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()),
-                    @DueDay, @DueMonth, @DueYear,
-                    @ProjectID, @SubteamID, @LeadMemberID
-                );
-
-                IF @AssignedMemberID > 0
-                BEGIN
-                    INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
-                    VALUES (@AssignedMemberID, @NextTaskID);
-                END;";
-
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@Title", title);
-                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Deliverables", (object?)deliverables ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Priority", priority);
-                cmd.Parameters.AddWithValue("@DueDay", dueDay);
-                cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
-                cmd.Parameters.AddWithValue("@DueYear", dueYear);
-                cmd.Parameters.AddWithValue("@ProjectID", projectId);
-                cmd.Parameters.AddWithValue("@SubteamID", subteamId);
-                cmd.Parameters.AddWithValue("@LeadMemberID", leadMemberId > 0 ? (object)leadMemberId : DBNull.Value);
-                cmd.Parameters.AddWithValue("@AssignedMemberID", assignedMemberId);
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (TasksList_CreateTask): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-        }
-
-        public void TasksList_UpdateTask(
-            int taskId,
-            string title,
-            string description,
-            string deliverables,
-            string priority,
-            string status,
-            int dueDay,
-            int dueMonth,
-            int dueYear,
-            int assignedMemberId)
-        {
-            string query = @"
-                UPDATE [TASK]
-                SET Task_Title        = @Title,
-                    Task_Description  = @Description,
-                    Task_Deliverables = @Deliverables,
-                    Task_Priority     = @Priority,
-                    Task_Status       = @Status,
-                    T_Due_Date_Day    = @DueDay,
-                    T_Due_Date_Month  = @DueMonth,
-                    T_Due_Date_Year   = @DueYear
-                WHERE Task_ID = @TaskID;
-
-                IF @AssignedMemberID > 0
-                BEGIN
-                    DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
-                    INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
-                    VALUES (@AssignedMemberID, @TaskID);
-                END;";
-
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.Parameters.AddWithValue("@Title", title);
-                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Deliverables", (object?)deliverables ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Priority", priority);
-                cmd.Parameters.AddWithValue("@Status", status);
-                cmd.Parameters.AddWithValue("@DueDay", dueDay);
-                cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
-                cmd.Parameters.AddWithValue("@DueYear", dueYear);
-                cmd.Parameters.AddWithValue("@AssignedMemberID", assignedMemberId);
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (TasksList_UpdateTask): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-        }
-
-        public void TasksList_DeleteTask(int taskId)
-        {
-            string query = @"
-                DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
-                DELETE FROM [TASK_DOCUMENT]        WHERE Task_ID = @TaskID;
-                DELETE FROM [ASSISTANCE_REQUEST]   WHERE Task_ID = @TaskID;
-                DELETE FROM [TASK]                 WHERE Task_ID = @TaskID;";
-
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (TasksList_DeleteTask): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-        }
+      
 
         public DataTable Task_GetDetails(int taskId)
         {
@@ -2960,7 +2813,183 @@ namespace CompetitionTeamManager.Models
 
             return saved;
         }
+       // uppp
+       private void SyncTaskAssignees(SqlTransaction tx, int taskId, List<int> memberIds)
+      {
+      var ids = (memberIds ?? new List<int>()).Where(i => i > 0).Distinct().ToList();
 
+      // الـ ids أرقام int فالـ join آمن
+    string deleteSql = ids.Count == 0
+         ? "DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;"
+        : $"DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID AND Member_ID NOT IN ({string.Join(",", ids)});";
+
+       using (var del = new SqlCommand(deleteSql, _conn, tx))
+       {
+          del.Parameters.AddWithValue("@TaskID", taskId);
+          del.ExecuteNonQuery();
+        }
+
+      foreach (int memberId in ids)
+      {
+         using var ins = new SqlCommand(@"
+             IF NOT EXISTS (SELECT 1 FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID AND Member_ID = @MemberID)
+                  INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID) VALUES (@MemberID, @TaskID);", _conn, tx);
+         ins.Parameters.AddWithValue("@TaskID", taskId);
+        ins.Parameters.AddWithValue("@MemberID", memberId);
+        ins.ExecuteNonQuery();
+    }
+}
+
+public bool TasksList_CreateTask(
+    string title, string description, string deliverables, string priority,
+    int dueDay, int dueMonth, int dueYear,
+    int projectId, int subteamId, int leadMemberId, List<int> assignedMemberIds)
+{
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+
+        string query = @"
+            DECLARE @NextTaskID INT;
+            SELECT @NextTaskID = ISNULL(MAX(Task_ID), 0) + 1 FROM [TASK] WITH (UPDLOCK, HOLDLOCK);
+
+            INSERT INTO [TASK] (
+                Task_ID, Task_Title, Task_Description, Task_Deliverables,
+                Task_Status, Task_Priority,
+                T_Start_Date_Day, T_Start_Date_Month, T_Start_Date_Year,
+                T_Due_Date_Day, T_Due_Date_Month, T_Due_Date_Year,
+                Project_ID, Subteam_ID, Lead_Member_ID
+            )
+            VALUES (
+                @NextTaskID, @Title, @Description, @Deliverables,
+                'Pending', @Priority,
+                DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()),
+                @DueDay, @DueMonth, @DueYear,
+                @ProjectID, @SubteamID, @LeadMemberID
+            );
+
+            SELECT @NextTaskID;";
+
+        int newTaskId;
+        using (var cmd = new SqlCommand(query, _conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@Title", title);
+            cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Deliverables", (object?)deliverables ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Priority", priority);
+            cmd.Parameters.AddWithValue("@DueDay", dueDay);
+            cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
+            cmd.Parameters.AddWithValue("@DueYear", dueYear);
+            cmd.Parameters.AddWithValue("@ProjectID", projectId);
+            cmd.Parameters.AddWithValue("@SubteamID", subteamId);
+            cmd.Parameters.AddWithValue("@LeadMemberID", leadMemberId > 0 ? (object)leadMemberId : DBNull.Value);
+            newTaskId = Convert.ToInt32(cmd.ExecuteScalar());
+        }
+
+        SyncTaskAssignees(tx, newTaskId, assignedMemberIds);
+
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (TasksList_CreateTask): " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
+
+public bool TasksList_UpdateTask(
+    int taskId, string title, string description, string deliverables,
+    string priority, string status, int dueDay, int dueMonth, int dueYear,
+    List<int> assignedMemberIds)
+{
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+
+        string query = @"
+            UPDATE [TASK]
+            SET Task_Title        = @Title,
+                Task_Description  = @Description,
+                Task_Deliverables = @Deliverables,
+                Task_Priority     = @Priority,
+                Task_Status       = @Status,
+                T_Due_Date_Day    = @DueDay,
+                T_Due_Date_Month  = @DueMonth,
+                T_Due_Date_Year   = @DueYear
+            WHERE Task_ID = @TaskID;";
+
+        int rows;
+        using (var cmd = new SqlCommand(query, _conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@TaskID", taskId);
+            cmd.Parameters.AddWithValue("@Title", title);
+            cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Deliverables", (object?)deliverables ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Priority", priority);
+            cmd.Parameters.AddWithValue("@Status", status);
+            cmd.Parameters.AddWithValue("@DueDay", dueDay);
+            cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
+            cmd.Parameters.AddWithValue("@DueYear", dueYear);
+            rows = cmd.ExecuteNonQuery();
+        }
+
+        if (rows == 0) return false;
+
+        SyncTaskAssignees(tx, taskId, assignedMemberIds);
+
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (TasksList_UpdateTask): " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
+
+public bool TasksList_DeleteTask(int taskId)
+{
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+
+        string query = @"
+            DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
+            DELETE FROM [TASK_DOCUMENT]        WHERE Task_ID = @TaskID;
+            DELETE FROM [ASSISTANCE_REQUEST]   WHERE Task_ID = @TaskID;
+            DELETE FROM [TASK]                 WHERE Task_ID = @TaskID;";
+
+        using (var cmd = new SqlCommand(query, _conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@TaskID", taskId);
+            cmd.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (TasksList_DeleteTask): " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+     }
     
     }
 }
