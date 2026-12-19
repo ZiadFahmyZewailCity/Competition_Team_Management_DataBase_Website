@@ -1563,68 +1563,56 @@ namespace CompetitionTeamManager.Models
         // Creates a new discussion page and links it to one or more subteams
         // Uses Query 9.2 (Adjusted)
         */
-        public void sqlCommand_createDiscussionPage(
-            string title,
-            string topic,
-            int? userId,
-            List<int> subteamIds)
+      
+          public bool sqlCommand_createDiscussionPage(string title, string topic, int? userId, List<int> subteamIds)
+{
+    var ids = (subteamIds ?? new List<int>()).Where(i => i > 0).Distinct().ToList();
+    if (ids.Count == 0) return false;
+
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+
+        int pageId;
+        using (var cmd = new SqlCommand(@"
+            DECLARE @NextPageID INT;
+            SELECT @NextPageID = ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE] WITH (UPDLOCK, HOLDLOCK);
+
+            INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
+            VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
+
+            SELECT @NextPageID;", _conn, tx))
         {
-            string insertPageQuery = @"
-                DECLARE @NextPageID INT = (SELECT ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE]);
-
-                INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
-                VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
-
-                SELECT @NextPageID;
-            ";
-
-            string linkSubteamQuery = @"
-                INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
-                VALUES (@SubteamID, @PageID);
-            ";
-
-            try
-            {
-                // Open the connection
-                _conn.Open();
-
-                int createdPageId = 1;
-
-                // Create the SQL command & attach it to your SQL connection
-                using (SqlCommand sql_cmd = new SqlCommand(insertPageQuery, _conn))
-                {
-                    // Attach parameter values
-                    sql_cmd.Parameters.AddWithValue("@Title", title);
-                    sql_cmd.Parameters.AddWithValue("@Topic", topic);
-                    sql_cmd.Parameters.AddWithValue("@UserID", (object?)userId ?? DBNull.Value);
-
-                    // Execute the INSERT and retrieve the generated page_ID
-                    createdPageId = Convert.ToInt32(sql_cmd.ExecuteScalar());
-                }
-
-                // Link each selected subteam to the new discussion page
-                if (subteamIds != null)
-                {
-                    foreach (int subteamId in subteamIds.Distinct())
-                    {
-                        using SqlCommand link_cmd = new SqlCommand(linkSubteamQuery, _conn);
-                        link_cmd.Parameters.AddWithValue("@SubteamID", subteamId);
-                        link_cmd.Parameters.AddWithValue("@PageID", createdPageId);
-                        link_cmd.ExecuteNonQuery();
-                    }
-                }
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error: " + ex.Message);
-            }
-            finally
-            {
-                // Close the connection regardless of whether an exception occurred
-                _conn.Close();
-            }
+            cmd.Parameters.AddWithValue("@Title", title);
+            cmd.Parameters.AddWithValue("@Topic", topic);
+            cmd.Parameters.AddWithValue("@UserID", (object?)userId ?? DBNull.Value);
+            pageId = Convert.ToInt32(cmd.ExecuteScalar());
         }
 
+        foreach (int subteamId in ids)
+        {
+            using var link = new SqlCommand(@"
+                INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
+                VALUES (@SubteamID, @PageID);", _conn, tx);
+            link.Parameters.AddWithValue("@SubteamID", subteamId);
+            link.Parameters.AddWithValue("@PageID", pageId);
+            link.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error: " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
 
 
         /*
@@ -1680,39 +1668,32 @@ namespace CompetitionTeamManager.Models
         // Deletes messages, unlinks subteams, and deletes a discussion page by ID
         // Uses Query 9.6 (Adjusted)
         */
-        public void sqlCommand_deleteDiscussionPage(int pageId)
-        {
-            string query = @"
-                DELETE FROM [MESSAGE]                             WHERE Page_ID = @PageID;
-                DELETE FROM [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] WHERE page_ID = @PageID;
-                DELETE FROM [DISCUSSION_PAGE]                     WHERE page_ID = @PageID;
-            ";
-
-            try
-            {
-                // Open the connection
-                _conn.Open();
-
-                // Create the SQL command & attach it to your SQL connection
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
-
-                // Attach parameter value
-                sql_cmd.Parameters.AddWithValue("@PageID", pageId);
-
-                // Execute the DELETE commands
-                sql_cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error: " + ex.Message);
-            }
-            finally
-            {
-                // Close the connection regardless of whether an exception occurred
-                _conn.Close();
-            }
-        }
-
+       
+        public bool sqlCommand_deleteDiscussionPage(int pageId)
+{
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+        using SqlCommand cmd = new SqlCommand(@"
+            DELETE FROM [MESSAGE] WHERE Page_ID = @PageID;
+            DELETE FROM [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] WHERE page_ID = @PageID;
+            DELETE FROM [DISCUSSION_PAGE] WHERE page_ID = @PageID;", _conn, tx);
+        cmd.Parameters.AddWithValue("@PageID", pageId);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error: " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
 
 
         /*
@@ -2639,48 +2620,52 @@ namespace CompetitionTeamManager.Models
                     _conn.Close();
             }
         }
+         public int Task_CreateDiscussion(int taskId, int userId, string title, string description)
+{
+    int newPageId = 0;
+    string query = @"
+        DECLARE @SubteamID INT = (SELECT Subteam_ID FROM [TASK] WHERE Task_ID = @TaskID);
+        IF @SubteamID IS NULL
+        BEGIN
+            SELECT 0;
+            RETURN;
+        END;
 
-        public int Task_CreateDiscussion(int taskId, int userId, string title, string description)
-        {
-            int newPageId = 0;
-            string query = @"
-                DECLARE @NextPageID INT = (SELECT ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE]);
-                DECLARE @SubteamID INT = (SELECT Subteam_ID FROM [TASK] WHERE Task_ID = @TaskID);
+        DECLARE @NextPageID INT;
+        SELECT @NextPageID = ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE] WITH (UPDLOCK, HOLDLOCK);
 
-                INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
-                VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
+        INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
+        VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
 
-                IF @SubteamID IS NOT NULL
-                BEGIN
-                    INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
-                    VALUES (@SubteamID, @NextPageID);
-                END;
+        INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
+        VALUES (@SubteamID, @NextPageID);
 
-                SELECT @NextPageID;";
+        SELECT @NextPageID;";
 
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.Parameters.AddWithValue("@Title", title);
-                cmd.Parameters.AddWithValue("@Topic", string.IsNullOrWhiteSpace(description) ? title : description);
-                cmd.Parameters.AddWithValue("@UserID", userId);
-                newPageId = Convert.ToInt32(cmd.ExecuteScalar());
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (Task_CreateDiscussion): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-
-            return newPageId;
-        }
-
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+        using SqlCommand cmd = new SqlCommand(query, _conn, tx);
+        cmd.Parameters.AddWithValue("@TaskID", taskId);
+        cmd.Parameters.AddWithValue("@Title", title);
+        cmd.Parameters.AddWithValue("@Topic", string.IsNullOrWhiteSpace(description) ? title : description);
+        cmd.Parameters.AddWithValue("@UserID", userId);
+        newPageId = Convert.ToInt32(cmd.ExecuteScalar());
+        tx.Commit();
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (Task_CreateDiscussion): " + ex.Message);
+        newPageId = 0;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+    return newPageId;
+}
+        
         public DataTable Subteam_GetLeads()
         {
             DataTable dt = new DataTable();
