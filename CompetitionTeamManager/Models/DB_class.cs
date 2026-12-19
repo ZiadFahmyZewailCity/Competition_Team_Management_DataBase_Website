@@ -1,7 +1,8 @@
 using System;
 using System.Data;
 using Microsoft.Data.SqlClient;
-
+using System.Collections.Generic;
+using System.Linq;
 namespace CompetitionTeamManager.Models
 {
     public class DB_class
@@ -2400,7 +2401,12 @@ namespace CompetitionTeamManager.Models
                         FROM [MEMBER_WORKS_ON_TASK] MWT
                         JOIN [User] U ON MWT.Member_ID = U.UserID
                         WHERE MWT.Task_ID = T.Task_ID
-                    ), 'Unassigned') AS AssignedTo
+                    ), 'Unassigned') AS AssignedTo,
+                    ISNULL((
+                       SELECT STRING_AGG(CAST(MWT2.Member_ID AS VARCHAR(10)), ',')
+                       FROM [MEMBER_WORKS_ON_TASK] MWT2
+                      WHERE MWT2.Task_ID = T.Task_ID
+                   ), '') AS AssignedIds
                 FROM [TASK] T
                 WHERE T.Subteam_ID = @SubteamID
                ORDER BY
@@ -2521,48 +2527,51 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
-        public void Task_SubmitDocument(int taskId, int userId, string fileName, string filePath)
-        {
-            string ext = System.IO.Path.GetExtension(fileName).TrimStart('.');
-            if (string.IsNullOrWhiteSpace(ext)) ext = "file";
+      public bool Task_SubmitDocument(int taskId, int userId, string fileName, string filePath)
+{
+    string ext = System.IO.Path.GetExtension(fileName).TrimStart('.');
+    if (string.IsNullOrWhiteSpace(ext)) ext = "file";
 
-            string query = @"
-                DECLARE @NextDocID INT = (SELECT ISNULL(MAX(Document_ID), 0) + 1 FROM [DOCUMENT]);
+    string query = @"
+        DECLARE @NextDocID INT;
+        SELECT @NextDocID = ISNULL(MAX(Document_ID), 0) + 1 FROM [DOCUMENT] WITH (UPDLOCK, HOLDLOCK);
 
-                INSERT INTO [DOCUMENT] (
-                    Document_ID, Document_Filename, Document_FilePath, Document_Type,
-                    Document_Fileformat, D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year, [User_ID]
-                )
-                VALUES (
-                    @NextDocID, @Filename, @FilePath, 'Submission',
-                    @Format, DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()), @UserID
-                );
+        INSERT INTO [DOCUMENT] (
+            Document_ID, Document_Filename, Document_FilePath, Document_Type,
+            Document_Fileformat, D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year, [User_ID]
+        )
+        VALUES (
+            @NextDocID, @Filename, @FilePath, 'Submission',
+            @Format, DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()), @UserID
+        );
 
-                INSERT INTO [TASK_DOCUMENT] (Task_ID, Document_ID)
-                VALUES (@TaskID, @NextDocID);";
+        INSERT INTO [TASK_DOCUMENT] (Task_ID, Document_ID)
+        VALUES (@TaskID, @NextDocID);";
 
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@Filename", fileName);
-                cmd.Parameters.AddWithValue("@FilePath", string.IsNullOrWhiteSpace(filePath) ? (object)DBNull.Value : filePath);
-                cmd.Parameters.AddWithValue("@Format", ext);
-                cmd.Parameters.AddWithValue("@UserID", userId);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (Task_SubmitDocument): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-        }
-
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+        using SqlCommand cmd = new SqlCommand(query, _conn, tx);
+        cmd.Parameters.AddWithValue("@Filename", fileName);
+        cmd.Parameters.AddWithValue("@FilePath", string.IsNullOrWhiteSpace(filePath) ? (object)DBNull.Value : filePath);
+        cmd.Parameters.AddWithValue("@Format", ext);
+        cmd.Parameters.AddWithValue("@UserID", userId);
+        cmd.Parameters.AddWithValue("@TaskID", taskId);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (Task_SubmitDocument): " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
         public DataTable Task_GetAssistanceRequests(int taskId)
         {
             DataTable dt = new DataTable();
