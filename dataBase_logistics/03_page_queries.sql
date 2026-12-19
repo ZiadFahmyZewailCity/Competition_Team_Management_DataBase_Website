@@ -465,47 +465,67 @@ ORDER BY
     P.P_Start_Date_Month DESC,
     P.P_Start_Date_Day DESC;
 
-/*
-// SQL Insert Query
+
+/* SQL Insert Query
 // Creates a new project with an auto-incremented ID and links it to a subteam
-*/
-DECLARE @NewProjectID INT;
 
-SELECT @NewProjectID = ISNULL(MAX(Project_ID), 0) + 1
-FROM [PROJECT] WITH (UPDLOCK, HOLDLOCK);
+// SQL Insert Query
+// Creates a new project with an auto-incremented ID and links it to a subteam.
+// The MAX+1 read and both inserts run in ONE transaction, so UPDLOCK/HOLDLOCK
+// keeps the lock until COMMIT and two users can't get the same Project_ID.
+*/ 
 
-INSERT INTO [PROJECT]
-(
-    Project_ID,
-    Project_Name,
-    Project_Status,
-    P_Start_Date_Day,
-    P_Start_Date_Month,
-    P_Start_Date_Year,
-    Project_IsVisible
-)
-VALUES
-(
-    @NewProjectID,
-    @Project_Name,
-    @Project_Status,
-    @Start_Day,
-    @Start_Month,
-    @Start_Year,
-    @IsVisible
-);
+BEGIN TRY
+    BEGIN TRANSACTION;
 
-INSERT INTO [SUBTEAM_WORKS_ON_PROJECT]
-(Subteam_ID, Project_ID)
-VALUES
-(@Subteam_ID, @NewProjectID);
+    DECLARE @NewProjectID INT;
 
-SELECT 1;
+    SELECT @NewProjectID = ISNULL(MAX(Project_ID), 0) + 1
+    FROM [PROJECT] WITH (UPDLOCK, HOLDLOCK);
+
+    INSERT INTO [PROJECT]
+    (
+        Project_ID,
+        Project_Name,
+        Project_Status,
+        P_Start_Date_Day,
+        P_Start_Date_Month,
+        P_Start_Date_Year,
+        Project_IsVisible
+    )
+    VALUES
+    (
+        @NewProjectID,
+        @Project_Name,
+        @Project_Status,
+        @Start_Day,
+        @Start_Month,
+        @Start_Year,
+        @IsVisible
+    );
+
+    INSERT INTO [SUBTEAM_WORKS_ON_PROJECT]
+    (Subteam_ID, Project_ID)
+    VALUES
+    (@Subteam_ID, @NewProjectID);
+
+    COMMIT TRANSACTION;
+
+    SELECT 1;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+
+
 
 /*
 // SQL Update Query
 // Updates an existing project's details, start date, and visibility if linked to the specified subteam
 */
+
+
 IF EXISTS
 (
     SELECT 1
@@ -1056,13 +1076,22 @@ VALUES (@SubteamID, @NextPageID);
 
 /*
 // SQL Insert Query
-// Posts a new message to a discussion page
+// Posts a new message to a discussion page.
+// post_date is DATETIME (GETDATE() keeps the time of day), and the MAX+1 id
+// is read and used inside one transaction so two senders can't get the same msg_ID.
 */
-DECLARE @NextMsgID INT = (SELECT ISNULL(MAX(msg_ID), 0) + 1 FROM [MESSAGE]);
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @NextMsgID INT;
+
+SELECT @NextMsgID = ISNULL(MAX(msg_ID), 0) + 1
+FROM [MESSAGE] WITH (UPDLOCK, HOLDLOCK);
 
 INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
 VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
 
+COMMIT TRANSACTION;
 /*
 // SQL Update Query
 // Updates an existing discussion page's title and topic

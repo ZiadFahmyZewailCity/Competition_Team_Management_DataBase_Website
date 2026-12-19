@@ -152,11 +152,15 @@
                                 string senderName = Convert.ToString(msg["SenderName"]) ?? "Member";
                                 string content = Convert.ToString(msg["Content"]) ?? "";
 
-                                string currentDateHeader = "";
-                                if (msg["post_date"] != DBNull.Value)
-                                {
-                                    currentDateHeader = Convert.ToDateTime(msg["post_date"]).ToString("dd MMMM");
-                                }
+                             string currentDateHeader = "";
+                                 string msgTime = "";
+
+if (msg["post_date"] != DBNull.Value)
+{
+    DateTime postDate = Convert.ToDateTime(msg["post_date"]);
+    currentDateHeader = postDate.ToString("dd MMMM");
+    msgTime = postDate.ToString("HH:mm");
+}
 
                                 bool isMine = (Model.UserId > 0 && senderId == Model.UserId);
                                 bool canModifyMsg = (Model.Role == "Admin" || isMine);
@@ -172,7 +176,8 @@
 
                                 <div class="eurus-msg-row @(isMine ? "mine" : "theirs")">
                                     <div class="eurus-msg-meta d-flex align-items-center gap-2">
-                                        <span>@(isMine ? "You" : senderName)</span>
+                                       <span>@(isMine ? "You" : senderName)</span>
+                                     <span class="text-muted small">@msgTime</span>
 
                                         @if (canModifyMsg)
                                         {
