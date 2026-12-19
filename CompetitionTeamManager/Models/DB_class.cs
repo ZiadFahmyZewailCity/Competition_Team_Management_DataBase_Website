@@ -1806,11 +1806,19 @@ namespace CompetitionTeamManager.Models
             string content)
         {
             string query = @"
-                DECLARE @NextMsgID INT = (SELECT ISNULL(MAX(msg_ID), 0) + 1 FROM [MESSAGE]);
+    SET XACT_ABORT ON;
+    BEGIN TRANSACTION;
 
-                INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
-                VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
-            ";
+    DECLARE @NextMsgID INT;
+
+    SELECT @NextMsgID = ISNULL(MAX(msg_ID), 0) + 1
+    FROM [MESSAGE] WITH (UPDLOCK, HOLDLOCK);
+
+    INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
+    VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
+
+    COMMIT TRANSACTION;
+";
 
             try
             {

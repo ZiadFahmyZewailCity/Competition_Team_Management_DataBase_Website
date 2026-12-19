@@ -1076,13 +1076,22 @@ VALUES (@SubteamID, @NextPageID);
 
 /*
 // SQL Insert Query
-// Posts a new message to a discussion page
+// Posts a new message to a discussion page.
+// post_date is DATETIME (GETDATE() keeps the time of day), and the MAX+1 id
+// is read and used inside one transaction so two senders can't get the same msg_ID.
 */
-DECLARE @NextMsgID INT = (SELECT ISNULL(MAX(msg_ID), 0) + 1 FROM [MESSAGE]);
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @NextMsgID INT;
+
+SELECT @NextMsgID = ISNULL(MAX(msg_ID), 0) + 1
+FROM [MESSAGE] WITH (UPDLOCK, HOLDLOCK);
 
 INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
 VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
 
+COMMIT TRANSACTION;
 /*
 // SQL Update Query
 // Updates an existing discussion page's title and topic
