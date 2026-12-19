@@ -105,12 +105,137 @@
         padding: 7px 12px;
         border-radius: 20px;
     }
+
+    /* ---------- Leader / Admin dashboard ---------- */
+    .dashboard-box {
+        background: #f7f9fc;
+        border-radius: 14px;
+        padding: 22px;
+        margin-bottom: 35px;
+    }
+
+    .dashboard-box h2 {
+        margin-bottom: 4px;
+    }
+
+    .dashboard-box .stat-card { border-top: 4px solid #243B64; }
+    .dashboard-box .stat-card.done { border-top-color: #198754; }
+    .dashboard-box .stat-card.left { border-top-color: #ffc107; }
+    .dashboard-box .stat-card.overdue { border-top-color: #dc3545; }
+
+    .stat-card.done p { color: #198754; }
+    .stat-card.left p { color: #c58a00; }
+    .stat-card.overdue p { color: #dc3545; }
+
+    .chart-row {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .chart-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .chart-card h3 {
+        font-size: 16px;
+        color: #777;
+        margin-bottom: 15px;
+    }
+
+    .chart-card.small { flex: 1; min-width: 260px; }
+    .chart-card.wide { flex: 2; min-width: 340px; }
+
+    .doughnut-wrap {
+        position: relative;
+        max-width: 260px;
+        margin: 0 auto;
+    }
+
+    .doughnut-center {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        pointer-events: none;
+    }
+
+    .doughnut-center strong {
+        display: block;
+        font-size: 28px;
+        color: #243B64;
+    }
+
+    .doughnut-center span {
+        font-size: 13px;
+        color: #777;
+    }
 </style>
 
 <div class="container tasks-container mt-4">
     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
     {
         <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    @if (Model.ShowDashboard)
+    {
+        <div class="dashboard-box">
+            <h2>Team Progress</h2>
+            <p class="tasks-subtitle">
+                @(Model.IsAdmin ? "All subteams" : "The subteams you lead"): what is done and what is left.
+            </p>
+
+            @if (Model.DashTotal == 0)
+            {
+                <div class="alert alert-info mb-0">No tasks yet for these subteams.</div>
+            }
+            else
+            {
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <h3>Total Tasks</h3>
+                        <p>@Model.DashTotal</p>
+                    </div>
+                    <div class="stat-card done">
+                        <h3>Done</h3>
+                        <p>@Model.DashCompleted</p>
+                    </div>
+                    <div class="stat-card left">
+                        <h3>Left</h3>
+                        <p>@Model.DashLeft</p>
+                    </div>
+                    <div class="stat-card overdue">
+                        <h3>Overdue</h3>
+                        <p>@Model.DashOverdue</p>
+                    </div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="chart-card small">
+                        <h3>Overall status</h3>
+                        <div class="doughnut-wrap">
+                            <canvas id="statusChart"></canvas>
+                            <div class="doughnut-center">
+                                <strong>@Model.DashPercentDone%</strong>
+                                <span>done</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-card wide">
+                        <h3>Done vs left per subteam</h3>
+                        <div style="position: relative; height: @(Math.Max(220, Model.DashboardRows.Count * 32))px;">
+                            <canvas id="subteamChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     }
 
     <h2>My Assigned Tasks</h2>
@@ -212,6 +337,65 @@
 </div>
 
 @section Scripts {
+    @if (Model.ShowDashboard && Model.DashTotal > 0)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <script>
+            const DONE_COLOR = "#198754";
+            const PROGRESS_COLOR = "#ffc107";
+            const PENDING_COLOR = "#dc3545";
+
+            new Chart(document.getElementById("statusChart"), {
+                type: "doughnut",
+                data: {
+                    labels: ["Completed", "In Progress", "Pending"],
+                    datasets: [{
+                        data: [@Model.DashCompleted, @Model.DashInProgress, @Model.DashPending],
+                        backgroundColor: [DONE_COLOR, PROGRESS_COLOR, PENDING_COLOR],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    cutout: "70%",
+                    plugins: { legend: { position: "bottom" } }
+                }
+            });
+
+            new Chart(document.getElementById("subteamChart"), {
+                type: "bar",
+                data: {
+                    labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DashboardRows.Select(r => r.SubteamName))),
+                    datasets: [
+                        {
+                            label: "Completed",
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DashboardRows.Select(r => r.Completed))),
+                            backgroundColor: DONE_COLOR
+                        },
+                        {
+                            label: "In Progress",
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DashboardRows.Select(r => r.InProgress))),
+                            backgroundColor: PROGRESS_COLOR
+                        },
+                        {
+                            label: "Pending",
+                            data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DashboardRows.Select(r => r.Pending))),
+                            backgroundColor: PENDING_COLOR
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: "y",
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
+                        y: { stacked: true }
+                    },
+                    plugins: { legend: { position: "bottom" } }
+                }
+            });
+        </script>
+    }
+
     <script>
         function filterTasks() {
             const searchText = document.getElementById("taskSearchInput").value.toLowerCase();

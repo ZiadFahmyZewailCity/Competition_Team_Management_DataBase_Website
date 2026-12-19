@@ -1123,3 +1123,34 @@ DELETE FROM [DISCUSSION_PAGE]                     WHERE page_ID = @PageID;
 */
 DELETE FROM [MESSAGE]
 WHERE msg_ID = @MsgID;
+
+/*
+// SQL Retrieval Query
+// Tasks dashboard (Tasks page, Subteam Lead / Admin only)
+// One row per subteam with done vs left counts and overdue tasks.
+// @IsAdmin = 1 shows every subteam; otherwise only the subteams @MemberID leads.
+*/
+-- Overdue = not Completed and the due date is before today
+SELECT
+    S.Subteam_ID,
+    S.Subteam_Name,
+    COUNT(T.Task_ID) AS Total_Tasks,
+    SUM(CASE WHEN T.Task_Status = 'Completed'   THEN 1 ELSE 0 END) AS Completed_Tasks,
+    SUM(CASE WHEN T.Task_Status = 'In Progress' THEN 1 ELSE 0 END) AS InProgress_Tasks,
+    SUM(CASE WHEN T.Task_ID IS NOT NULL
+              AND ISNULL(T.Task_Status, 'Pending') NOT IN ('Completed', 'In Progress')
+             THEN 1 ELSE 0 END) AS Pending_Tasks,
+    SUM(CASE WHEN ISNULL(T.Task_Status, '') <> 'Completed'
+              AND TRY_CONVERT(DATE, CONCAT(T.T_Due_Date_Year,
+                      RIGHT('0' + CAST(T.T_Due_Date_Month AS VARCHAR(2)), 2),
+                      RIGHT('0' + CAST(T.T_Due_Date_Day   AS VARCHAR(2)), 2)), 112)
+                  < CAST(GETDATE() AS DATE)
+             THEN 1 ELSE 0 END) AS Overdue_Tasks
+FROM [SUBTEAM] S
+LEFT JOIN [TASK] T ON T.Subteam_ID = S.Subteam_ID
+WHERE @IsAdmin = 1
+   OR S.Subteam_ID IN (SELECT LS.Subteam_ID
+                       FROM [LEADS_SUBTEAM] LS
+                       WHERE LS.Member_ID = @MemberID)
+GROUP BY S.Subteam_ID, S.Subteam_Name
+ORDER BY S.Subteam_Name;

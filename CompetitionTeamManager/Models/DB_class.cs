@@ -2337,6 +2337,60 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+        // ============================================================
+        // TASKS DASHBOARD (leader / admin view on the Tasks page)
+        // One row per subteam: total, completed, in progress, pending, overdue.
+        // Admin sees every subteam; a Subteam Lead sees only the subteams they lead.
+        // ============================================================
+        public DataTable Tasks_GetDashboardStats(int memberId, bool isAdmin)
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT
+            S.Subteam_ID,
+            S.Subteam_Name,
+            COUNT(T.Task_ID) AS Total_Tasks,
+            SUM(CASE WHEN T.Task_Status = 'Completed'   THEN 1 ELSE 0 END) AS Completed_Tasks,
+            SUM(CASE WHEN T.Task_Status = 'In Progress' THEN 1 ELSE 0 END) AS InProgress_Tasks,
+            SUM(CASE WHEN T.Task_ID IS NOT NULL
+                      AND ISNULL(T.Task_Status, 'Pending') NOT IN ('Completed', 'In Progress')
+                     THEN 1 ELSE 0 END) AS Pending_Tasks,
+            SUM(CASE WHEN ISNULL(T.Task_Status, '') <> 'Completed'
+                      AND TRY_CONVERT(DATE, CONCAT(T.T_Due_Date_Year,
+                              RIGHT('0' + CAST(T.T_Due_Date_Month AS VARCHAR(2)), 2),
+                              RIGHT('0' + CAST(T.T_Due_Date_Day   AS VARCHAR(2)), 2)), 112)
+                          < CAST(GETDATE() AS DATE)
+                     THEN 1 ELSE 0 END) AS Overdue_Tasks
+        FROM [SUBTEAM] S
+        LEFT JOIN [TASK] T ON T.Subteam_ID = S.Subteam_ID
+        WHERE @IsAdmin = 1
+           OR S.Subteam_ID IN (SELECT LS.Subteam_ID
+                               FROM [LEADS_SUBTEAM] LS
+                               WHERE LS.Member_ID = @MemberID)
+        GROUP BY S.Subteam_ID, S.Subteam_Name
+        ORDER BY S.Subteam_Name;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@MemberID", memberId);
+                cmd.Parameters.AddWithValue("@IsAdmin", isAdmin ? 1 : 0);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error (Tasks_GetDashboardStats): " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return dt;
+        }
+
         public void Task_UpdateStatus(int taskId, string newStatus)
         {
             string query = @"
