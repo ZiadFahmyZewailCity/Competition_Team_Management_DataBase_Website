@@ -12,7 +12,7 @@ namespace CompetitionTeamManager.Models
         public DB_class()
         {
             string connectionString =
-                "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+                "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
 
             _conn = new SqlConnection(connectionString);
         }
@@ -1517,46 +1517,7 @@ namespace CompetitionTeamManager.Models
 
 
 
-        /*
-        // SQL Retrieval Query
-        // Returns all subteams for the Create New Discussion multi-select list
-        // Uses Query 4.1 (Adjusted)
-        */
-        public DataTable sqlCommand_getAllSubteams()
-        {
-            DataTable DT_name = new DataTable();
-            string query = @"
-                SELECT Subteam_ID, Subteam_Name
-                FROM [SUBTEAM]
-                ORDER BY Subteam_Name ASC;
-            ";
-
-            try
-            {
-                // Open the connection
-                _conn.Open();
-
-                // Create the SQL command & attach it to your SQL connection
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
-
-                // Data Retrieval Query Execution
-                using SqlDataReader reader = sql_cmd.ExecuteReader();
-                DT_name.Load(reader);
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error: " + ex.Message);
-            }
-            finally
-            {
-                // Close the connection regardless of whether an exception occurred
-                _conn.Close();
-            }
-
-            return DT_name;
-        }
-
-
+      
 
         /*
         // SQL Insert Query
@@ -2132,22 +2093,7 @@ namespace CompetitionTeamManager.Models
             finally { _conn.Close(); }
             return dt;
         }
-        // CONTACT US PAGE (query 2.1)
-        public DataTable GetTeamContactInfo()
-        {
-            DataTable dt = new DataTable();
-            string query = @"SELECT Team_Name, Address, Email, Phone FROM [TEAM];";
-            try
-            {
-                _conn.Open();
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
-                using SqlDataReader reader = sql_cmd.ExecuteReader();
-                dt.Load(reader);
-            }
-            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
-            finally { _conn.Close(); }
-            return dt;
-        }
+        
 
         // TEAM MEMBERS PAGE (queries 3.1a + 3.1b)
         // searchBy = "name" or "subteam", searchTerm = "" shows everyone
@@ -2244,15 +2190,46 @@ namespace CompetitionTeamManager.Models
         // ============================================================
         // GALLERY PAGE (query 8.5)
         // ============================================================
-        public DataTable GetGalleryPhotos()
+
+
+        public DataTable GetGalleryPhotos(bool publicOnly)
         {
             DataTable dt = new DataTable();
             string query = @"
-                SELECT Document_ID, Document_Filename, Document_FilePath,
-                       D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year
-                FROM [DOCUMENT]
-                WHERE Document_Type = 'Gallery'
-                ORDER BY D_Upload_Date_Year DESC, D_Upload_Date_Month DESC, D_Upload_Date_Day DESC;";
+        SELECT Document_ID, Document_Filename, Document_FilePath,
+               D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year
+        FROM [DOCUMENT]
+        WHERE Document_Type = 'Gallery' AND (@PublicOnly = 0 OR IsVisible = 1)
+        ORDER BY D_Upload_Date_Year DESC, D_Upload_Date_Month DESC, D_Upload_Date_Day DESC;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@PublicOnly", publicOnly);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+
+
+
+
+
+
+        // SPONSORS PAGE
+        public DataTable GetSponsors()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT S.Sponsor_Name, S.Sponsor_Type, S.Sponsor_Description,
+               C.Contract_Details
+        FROM [SPONSOR] S
+        LEFT JOIN [SPONSOR_CONTRIBUTION] C ON C.Sponsor_ID = S.Sponsor_ID
+        ORDER BY S.Sponsor_Name;";
             try
             {
                 _conn.Open();
@@ -2265,9 +2242,17 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+
+
+
+
+
+
+
+
         // EVENTS PAGE (query 7.2)
         // ============================================================
-        public DataTable GetEvents()
+        public DataTable GetEvents(bool publicOnly)
         {
             DataTable dt = new DataTable();
             string query = @"
@@ -2277,11 +2262,13 @@ namespace CompetitionTeamManager.Models
                     Event_Description,
                     TRY_CONVERT(DATE, CONCAT(Event_Date_Year, '-', Event_Date_Month, '-', Event_Date_Day)) AS Event_Date
                 FROM [EVENT]
+                WHERE (@PublicOnly = 0 OR IsVisible = 1)
                 ORDER BY Event_Date_Year ASC, Event_Date_Month ASC, Event_Date_Day ASC;";
             try
             {
                 _conn.Open();
                 using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@PublicOnly", publicOnly);
                 using SqlDataReader reader = cmd.ExecuteReader();
                 dt.Load(reader);
             }

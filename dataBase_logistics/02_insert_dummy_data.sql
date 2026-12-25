@@ -554,7 +554,8 @@ VALUES
     (17, 27),
     (18, 37),
     (19, 35),
-    (20, 30);
+    (20, 30),
+    (2, 31);
 
 /* 5.2 [LEADS_SUBTEAM] (20 tuples) */
 INSERT INTO [LEADS_SUBTEAM] (Subteam_ID, Member_ID)
@@ -605,7 +606,8 @@ VALUES
     (16, 17),
     (18, 20),
     (19, 11),
-    (20, 16);
+    (20, 16),
+     (2, 18);
 
 /* 5.4 [MEMBER_WORKS_ON_TASK] (25 tuples) */
 INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
@@ -782,3 +784,8 @@ VALUES
     (8, 18),
     (5, 19),
     (15, 20);
+
+
+
+    INSERT INTO [USER_PHONE] (UserID, Phone)
+VALUES (2, '01000000002'), (2, '01100000002'), (31, '01000000031');
