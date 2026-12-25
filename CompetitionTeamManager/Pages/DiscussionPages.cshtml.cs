@@ -156,7 +156,7 @@ namespace CompetitionTeamManager.Pages
                 return RedirectToPage();
             }
 
-            DB.sqlCommand_updateDiscussionPage(TargetPageId, Title.Trim(), Topic.Trim());
+            DB.sqlCommand_updateDiscussionPage(TargetPageId, Title.Trim(), Topic.Trim(), currentUserId, Role == "Admin");
             return RedirectToPage();
         }
 

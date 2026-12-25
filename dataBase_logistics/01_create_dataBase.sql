@@ -88,6 +88,25 @@ CREATE TABLE PROJECT (
     Project_IsVisible  BIT DEFAULT 1
 );
 
+/* Timeline table */
+CREATE TABLE [TIMELINE]
+(
+    timeLine_ID INT,
+    title VARCHAR(500) NOT NULL,
+    DESCRIPTION_ VARCHAR(MAX),
+    isVisible BIT NOT NULL DEFAULT 1,
+    member_ID INT,
+    Admin_ID INT,
+
+    PRIMARY KEY (timeLine_ID),
+    FOREIGN KEY (member_ID) REFERENCES [MEMBER](UserID),
+    FOREIGN KEY (Admin_ID)  REFERENCES [ADMIN](UserID),
+    CONSTRAINT CHK_TIMELINE_CREATOR CHECK (
+        (member_ID IS NOT NULL AND Admin_ID IS NULL)
+        OR (member_ID IS NULL AND Admin_ID IS NOT NULL)
+    )
+);
+
 /* Task table */
 CREATE TABLE TASK (
     Task_ID            INT PRIMARY KEY,
@@ -131,29 +150,20 @@ CREATE TABLE EVENT (
     Event_ID          INT PRIMARY KEY,
     Event_Title       VARCHAR(150) NOT NULL,
     Event_Description TEXT,
-    Event_Date_Day    INT,
-    Event_Date_Month  INT,
-    Event_Date_Year   INT,
+    Event_Date_Day    INT NOT NULL,
+    Event_Date_Month  INT NOT NULL,
+    Event_Date_Year   INT NOT NULL,
     Member_ID         INT,
     Admin_ID          INT,
     FOREIGN KEY (Member_ID) REFERENCES MEMBER(UserID),
-    FOREIGN KEY (Admin_ID)  REFERENCES ADMIN(UserID)
-);
-
-/* Timeline table */
-CREATE TABLE [TIMELINE]
-(
-    timeLine_ID INT,
-    title VARCHAR(500) NOT NULL,
-    DESCRIPTION_ VARCHAR(MAX),
-    isVisible BIT NOT NULL DEFAULT 1,
-    member_ID INT,
-    Admin_ID INT,
-
-    PRIMARY KEY (timeLine_ID),
-    FOREIGN KEY (Member_ID) REFERENCES [MEMBER](UserID),
-    FOREIGN KEY (Admin_ID)  REFERENCES [ADMIN](UserID)
-
+    FOREIGN KEY (Admin_ID)  REFERENCES ADMIN(UserID),
+    CONSTRAINT CHK_EVENT_DATE_DAY   CHECK (Event_Date_Day BETWEEN 1 AND 31),
+    CONSTRAINT CHK_EVENT_DATE_MONTH CHECK (Event_Date_Month BETWEEN 1 AND 12),
+    CONSTRAINT CHK_EVENT_DATE_YEAR  CHECK (Event_Date_Year BETWEEN 2000 AND 2100),
+    CONSTRAINT CHK_EVENT_CREATOR CHECK (
+        (Member_ID IS NOT NULL AND Admin_ID IS NULL)
+        OR (Member_ID IS NULL AND Admin_ID IS NOT NULL)
+    )
 );
 
 /* Milestone table */
@@ -178,7 +188,7 @@ CREATE TABLE [DISCUSSION_PAGE]
     title VARCHAR(500) NOT NULL,
     topic VARCHAR(MAX) NOT NULL,
     creation_date DATE,
-    User_ID INT,
+    User_ID INT NOT NULL,
 
     PRIMARY KEY (page_ID),
     FOREIGN KEY (User_ID)  REFERENCES [User](UserID)
@@ -207,8 +217,8 @@ CREATE TABLE [FEEDBACK]
     Comment VARCHAR(MAX),
     Rating INT,
     feedback_date DATE,
-    UserID INT,
-    Document_ID INT,
+    UserID INT NOT NULL,
+    Document_ID INT NOT NULL,
 
     PRIMARY KEY (Feedback_ID),
     FOREIGN KEY (UserID)      REFERENCES [MEMBER](UserID),
@@ -223,7 +233,7 @@ CREATE TABLE [ASSISTANCE_REQUEST]
     Status VARCHAR(100),
     feedback_date DATE,
     Description VARCHAR(MAX),
-    UserID INT,
+    UserID INT NOT NULL,
 
     PRIMARY KEY (Request_ID),
     FOREIGN KEY (UserID) REFERENCES [MEMBER](UserID)
@@ -241,7 +251,7 @@ CREATE TABLE [ACHIEVEMENT]
 
     Achievement_date DATE,
     IsVisible BIT DEFAULT 1,
-    Team_ID INT,
+    Team_ID INT NOT NULL,
 
     PRIMARY KEY (Achievement_ID),
     FOREIGN KEY (Team_ID) REFERENCES [TEAM](Team_ID)
@@ -259,7 +269,7 @@ CREATE TABLE [SPONSOR]
     Email VARCHAR(255),
     Phone VARCHAR(20),
     Sponsor_Description VARCHAR(MAX),
-    Team_ID INT,
+    Team_ID INT NOT NULL,
 
     PRIMARY KEY (Sponsor_ID),
     FOREIGN KEY (Team_ID) REFERENCES [TEAM](Team_ID)
