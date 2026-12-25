@@ -160,6 +160,17 @@ CREATE TABLE EVENT (
     CONSTRAINT CHK_EVENT_DATE_DAY   CHECK (Event_Date_Day BETWEEN 1 AND 31),
     CONSTRAINT CHK_EVENT_DATE_MONTH CHECK (Event_Date_Month BETWEEN 1 AND 12),
     CONSTRAINT CHK_EVENT_DATE_YEAR  CHECK (Event_Date_Year BETWEEN 2000 AND 2100),
+    CONSTRAINT CHK_EVENT_VALID_DATE CHECK (
+        TRY_CONVERT(
+            DATE,
+            CONCAT(
+                Event_Date_Year, '-',
+                RIGHT('0' + CAST(Event_Date_Month AS VARCHAR(2)), 2), '-',
+                RIGHT('0' + CAST(Event_Date_Day AS VARCHAR(2)), 2)
+            ),
+            23
+        ) IS NOT NULL
+    ),
     CONSTRAINT CHK_EVENT_CREATOR CHECK (
         (Member_ID IS NOT NULL AND Admin_ID IS NULL)
         OR (Member_ID IS NULL AND Admin_ID IS NOT NULL)

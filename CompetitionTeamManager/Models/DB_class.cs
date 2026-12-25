@@ -954,11 +954,6 @@ namespace CompetitionTeamManager.Models
             int? adminId)
         {
             string query = @"
-                IF TRY_CONVERT(DATE, CONCAT(@Year, '-', @Month, '-', @Day)) IS NULL
-                BEGIN
-                    THROW 50001, 'Invalid event date.', 1;
-                END
-
                 DECLARE @NextEventID INT;
                 SELECT @NextEventID = ISNULL(MAX(Event_ID), 0) + 1
                 FROM [EVENT] WITH (UPDLOCK, HOLDLOCK);
