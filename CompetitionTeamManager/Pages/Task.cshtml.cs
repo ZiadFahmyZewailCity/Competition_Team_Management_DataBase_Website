@@ -176,6 +176,7 @@ namespace CompetitionTeamManager.Pages
                 {
                     return RedirectToPage("/DiscussionPage", new { id = discId });
                 }
+                ErrorMessage = "Discussion page could not be created.";
             }
             catch (Exception ex)
             {

@@ -190,7 +190,7 @@ CREATE TABLE [MESSAGE]
 (
     msg_ID INT,
     Content VARCHAR(MAX) NOT NULL,
-    post_date DATE,
+    post_date DATETIME,
     User_ID INT NOT NULL,
     Page_ID INT NOT NULL,
 

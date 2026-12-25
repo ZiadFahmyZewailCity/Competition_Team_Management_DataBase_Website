@@ -385,6 +385,11 @@ VALUES
     (19, 'Test Dump-Load Resistor Heatsink', 'Measure heatsink temperature at 1.5 kW continuous load.', 'Thermal camera images + log', 'In Progress', 'Medium', 19, 11, 2026, 21, 12, 20, 18, 37),
     (20, 'Measure Blade Trailing-Edge Noise', 'Analyze FFT acoustic spectrum with serrated tape.', 'dBA vs frequency plot', 'Pending', 'Low', 26, 11, 2026, 30, 12, 11, 19, 35);
 
+
+    /* Fix: seed tasks had no due year */
+UPDATE [TASK] SET T_Due_Date_Year = 2026 WHERE T_Due_Date_Year IS NULL;
+
+
 /* 3.9 [DISCUSSION_PAGE] (20 tuples) */
 INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
 VALUES
@@ -409,32 +414,32 @@ VALUES
     (19, 'Coupon Tensile Test Results Review', 'Analyzing carbon-epoxy ultimate tensile strength samples.', '2026-12-01', 33),
     (20, '2027 Next-Gen Shrouded Turbine Brainstorm', 'Early ideas for diffuser-augmented wind turbine concept.', '2026-12-02', 1);
 
-/* 3.10 [MESSAGE] (23 tuples) */
+/* 3.10 [MESSAGE] (23 tuples) - post_date is DATETIME, so each message has a time of day */
 INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
 VALUES
-    (1, 'Should we go with sintered metallic pads or ceramic pads for the emergency brake?', '2026-11-10', 2, 1),
-    (2, 'Sintered pads handle wet/dusty outdoor testing better—uploading the friction table.', '2026-11-11', 4, 1),
-    (3, 'Shielding the UART cable cut packet drops from 8% down to under 1%.', '2026-11-14', 3, 2),
-    (4, 'I also added a 100 uF decoupling capacitor across the transceiver 3.3V rail.', '2026-11-14', 28, 2),
-    (5, 'SG6043 gives 11% higher Cp at Reynolds number 150,000 in QBlade.', '2026-11-15', 5, 3),
-    (6, 'Let us verify the root thickness so the spar fits cleanly inside SG6043.', '2026-11-15', 27, 3),
-    (7, 'At 30 kHz the ferrite core stays under 55 C at full 1.2 kW output.', '2026-11-16', 29, 4),
-    (8, 'Switching to 6061-T6 aluminum ribs saves 3.4 kg on the nacelle frame.', '2026-11-17', 36, 5),
-    (9, 'Peak pitching torque at 18 m/s is 2.1 Nm; our servo is rated for 4.5 Nm.', '2026-11-18', 28, 6),
-    (10, 'The tunnel adapter plate CAD has been verified against the facility drawing.', '2026-11-19', 30, 7),
-    (11, 'Dual series relays ensure power cuts immediately if either loop opens.', '2026-11-20', 9, 8),
-    (12, 'Ramping at 1 C/min up to 65 C prevented any trailing-edge twist on the test coupon.', '2026-11-21', 27, 9),
-    (13, 'Judges loved seeing live Cp and wind speed plotted side-by-side last year.', '2026-11-22', 32, 10),
-    (14, 'Using a wave spring washer on the rear bearing eliminated axial play.', '2026-11-23', 26, 11),
-    (15, 'Four 2-ohm 500W aluminum-housed resistors in series-parallel handle worst-case load.', '2026-11-24', 34, 12),
-    (16, 'Added a spare optical encoder and crimping tool kit to the travel crate list.', '2026-11-25', 40, 13),
-    (17, 'Serrated trailing-edge tape dropped high-frequency whistle by 4 dBA.', '2026-11-26', 35, 14),
-    (18, 'Simulink power curve matches tunnel data within 3.2% across the whole range.', '2026-11-27', 30, 15),
-    (19, 'Slides are locked—we will run the live telemetry demo at minute 6 of the pitch.', '2026-11-28', 41, 16),
-    (20, 'Routed encoder twisted pairs along the top channel away from generator phases.', '2026-11-29', 3, 17),
-    (21, 'Teflon thrust washer reduced yaw breakaway torque by nearly half.', '2026-11-30', 4, 18),
-    (22, 'All five carbon-epoxy coupons exceeded 580 MPa ultimate tensile strength.', '2026-12-01', 33, 19),
-    (23, 'Let us archive all 2027 diffuser concepts in the confidential project folder.', '2026-12-02', 1, 20);
+    (1, 'Should we go with sintered metallic pads or ceramic pads for the emergency brake?', '2026-11-10 09:15:00', 2, 1),
+    (2, 'Sintered pads handle wet/dusty outdoor testing better—uploading the friction table.', '2026-11-11 10:40:00', 4, 1),
+    (3, 'Shielding the UART cable cut packet drops from 8% down to under 1%.', '2026-11-14 11:05:00', 3, 2),
+    (4, 'I also added a 100 uF decoupling capacitor across the transceiver 3.3V rail.', '2026-11-14 13:20:00', 28, 2),
+    (5, 'SG6043 gives 11% higher Cp at Reynolds number 150,000 in QBlade.', '2026-11-15 14:45:00', 5, 3),
+    (6, 'Let us verify the root thickness so the spar fits cleanly inside SG6043.', '2026-11-15 16:10:00', 27, 3),
+    (7, 'At 30 kHz the ferrite core stays under 55 C at full 1.2 kW output.', '2026-11-16 17:30:00', 29, 4),
+    (8, 'Switching to 6061-T6 aluminum ribs saves 3.4 kg on the nacelle frame.', '2026-11-17 19:05:00', 36, 5),
+    (9, 'Peak pitching torque at 18 m/s is 2.1 Nm; our servo is rated for 4.5 Nm.', '2026-11-18 09:15:00', 28, 6),
+    (10, 'The tunnel adapter plate CAD has been verified against the facility drawing.', '2026-11-19 10:40:00', 30, 7),
+    (11, 'Dual series relays ensure power cuts immediately if either loop opens.', '2026-11-20 11:05:00', 9, 8),
+    (12, 'Ramping at 1 C/min up to 65 C prevented any trailing-edge twist on the test coupon.', '2026-11-21 13:20:00', 27, 9),
+    (13, 'Judges loved seeing live Cp and wind speed plotted side-by-side last year.', '2026-11-22 14:45:00', 32, 10),
+    (14, 'Using a wave spring washer on the rear bearing eliminated axial play.', '2026-11-23 16:10:00', 26, 11),
+    (15, 'Four 2-ohm 500W aluminum-housed resistors in series-parallel handle worst-case load.', '2026-11-24 17:30:00', 34, 12),
+    (16, 'Added a spare optical encoder and crimping tool kit to the travel crate list.', '2026-11-25 19:05:00', 40, 13),
+    (17, 'Serrated trailing-edge tape dropped high-frequency whistle by 4 dBA.', '2026-11-26 09:15:00', 35, 14),
+    (18, 'Simulink power curve matches tunnel data within 3.2% across the whole range.', '2026-11-27 10:40:00', 30, 15),
+    (19, 'Slides are locked—we will run the live telemetry demo at minute 6 of the pitch.', '2026-11-28 11:05:00', 41, 16),
+    (20, 'Routed encoder twisted pairs along the top channel away from generator phases.', '2026-11-29 13:20:00', 3, 17),
+    (21, 'Teflon thrust washer reduced yaw breakaway torque by nearly half.', '2026-11-30 14:45:00', 4, 18),
+    (22, 'All five carbon-epoxy coupons exceeded 580 MPa ultimate tensile strength.', '2026-12-01 16:10:00', 33, 19),
+    (23, 'Let us archive all 2027 diffuser concepts in the confidential project folder.', '2026-12-02 17:30:00', 1, 20);
 
 /* 3.11 [FEEDBACK] (20 tuples) */
 INSERT INTO [FEEDBACK] (Feedback_ID, Comment, Rating, feedback_date, UserID, Document_ID)

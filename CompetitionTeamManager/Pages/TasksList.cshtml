@@ -215,7 +215,7 @@
                                 class="btn btn-sm btn-warning"
                                 data-bs-toggle="modal"
                                 data-bs-target="#editTaskModal"
-                                onclick="openEditModal(@task.TaskID, '@task.Title.Replace("'", "\\'")', '@task.Description.Replace("'", "\\'")', '@task.Deliverables.Replace("'", "\\'")', '@task.Priority', '@task.Status', @task.DueDay, @task.DueMonth)">
+                                onclick="openEditModal(@task.TaskID, '@task.Title.Replace("'", "\\'")', '@task.Description.Replace("'", "\\'")', '@task.Deliverables.Replace("'", "\\'")', '@task.Priority', '@task.Status', @task.DueDay, @task.DueMonth,'@task.AssignedIds')">
                             Edit
                         </button>
                         <form method="post" asp-page-handler="DeleteTask" class="d-inline" onsubmit="return confirm('Delete this task?');">
@@ -257,10 +257,10 @@
                         <label class="form-label">Project ID</label>
                         <input type="number" asp-for="ProjectId" class="form-control" min="1" required />
                     </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Assign To (Member ID)</label>
-                        <input type="number" asp-for="AssignedMemberId" class="form-control" min="1" />
-                    </div>
+                   <div class="col-md-6 mb-3">
+                      <label class="form-label">Assign To (Member IDs, comma-separated)</label>
+                      <input type="text" asp-for="AssignedMemberIds" class="form-control" placeholder="e.g. 2,5" pattern="[0-9,\s]*" />
+                 </div>
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
@@ -313,10 +313,10 @@
                     <input type="text" asp-for="NewDeliverables" id="editDelivInput" class="form-control" />
                 </div>
                 <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Reassign Member ID</label>
-                        <input type="number" asp-for="AssignedMemberId" class="form-control" min="1" />
-                    </div>
+                <div class="col-md-6 mb-3">
+                      <label class="form-label">Assigned Member IDs (comma-separated)</label>
+                      <input type="text" asp-for="AssignedMemberIds" id="editAssigneesInput" class="form-control" placeholder="e.g. 2,5" pattern="[0-9,\s]*" />
+                </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Status</label>
                         <select asp-for="NewStatus" id="editStatusInput" class="form-select">
@@ -371,15 +371,16 @@
             });
         }
 
-        function openEditModal(id, title, desc, deliv, priority, status, dueDay, dueMonth) {
-            document.getElementById("editTaskIdInput").value = id;
-            document.getElementById("editTitleInput").value = title;
-            document.getElementById("editDescInput").value = desc;
-            document.getElementById("editDelivInput").value = deliv;
-            document.getElementById("editPriorityInput").value = priority;
-            document.getElementById("editStatusInput").value = status;
-            document.getElementById("editDueDayInput").value = dueDay;
-            document.getElementById("editDueMonthInput").value = dueMonth;
-        }
+        function openEditModal(id, title, desc, deliv, priority, status, dueDay, dueMonth, assignedIds) {
+             document.getElementById("editTaskIdInput").value = id;
+             document.getElementById("editTitleInput").value = title;
+             document.getElementById("editDescInput").value = desc;
+             document.getElementById("editDelivInput").value = deliv;
+             document.getElementById("editPriorityInput").value = priority;
+             document.getElementById("editStatusInput").value = status;
+             document.getElementById("editDueDayInput").value = dueDay;
+             document.getElementById("editDueMonthInput").value = dueMonth;
+             document.getElementById("editAssigneesInput").value = assignedIds;
+      }
     </script>
 }

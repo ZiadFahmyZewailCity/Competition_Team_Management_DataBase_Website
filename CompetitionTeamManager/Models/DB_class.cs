@@ -1,7 +1,8 @@
 using System;
 using System.Data;
 using Microsoft.Data.SqlClient;
-
+using System.Collections.Generic;
+using System.Linq;
 namespace CompetitionTeamManager.Models
 {
     public class DB_class
@@ -71,6 +72,9 @@ namespace CompetitionTeamManager.Models
 
         // Get All Projects for Member View
 
+        // DUAA: Retrieves all projects for the Member Projects page.
+        // DUAA: LEFT JOIN keeps projects even when no subteam is linked to them.
+        // DUAA: STRING_AGG combines the names of all subteams working on each project.
         public DataTable GetProjects()
         {
             DataTable DT = new DataTable();
@@ -178,6 +182,8 @@ namespace CompetitionTeamManager.Models
 
         // Get Projects for Subteam Lead
 
+        // DUAA: Retrieves projects that belong to the subteams managed by the given Subteam Lead.
+        // DUAA: memberID is used to find the lead's subteams through LEADS_SUBTEAM.
         public DataTable GetProjectsForSubteamLead(int memberID)
         {
             DataTable DT = new DataTable();
@@ -234,6 +240,9 @@ namespace CompetitionTeamManager.Models
 
         // Add Project
 
+        // DUAA: Adds a new project and creates its relationship with the selected subteam.
+        // DUAA: A transaction keeps both INSERT operations together: both succeed or the changes are rolled back.
+        // DUAA: ExecuteScalar reads the final SELECT result returned by the SQL query.
         public bool AddProject(
             int subteamID,
             string projectName,
@@ -325,6 +334,8 @@ namespace CompetitionTeamManager.Models
 
         // Update Project
 
+        // DUAA: Updates project information only when the project is linked to the selected subteam.
+        // DUAA: The transaction groups the existence check and UPDATE operation into one unit.
         public bool UpdateProject(
             int subteamID,
             int projectID,
@@ -410,6 +421,9 @@ namespace CompetitionTeamManager.Models
 
         // Remove Project from Subteam
 
+        // DUAA: Removes the relationship between a project and a subteam, not the project record itself.
+        // DUAA: The project is kept when it is linked to only one subteam, so it is not left without a subteam.
+        // DUAA: The transaction protects the link-count check and DELETE operation.
         public bool RemoveProjectFromSubteam(
             int subteamID,
             int projectID)
@@ -477,6 +491,7 @@ namespace CompetitionTeamManager.Models
 
         // Get All Subteams (Admin)
 
+        // DUAA: Retrieves the list of subteams for display in the relevant pages and selection lists.
         public DataTable GetAllSubteams()
         {
             DataTable DT = new DataTable();
@@ -513,6 +528,7 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteams for Subteam Lead
 
+        // DUAA: Retrieves only the subteams managed by the specified Subteam Lead.
         public DataTable GetSubteamsForSubteamLead(int memberID)
         {
             DataTable DT = new DataTable();
@@ -554,6 +570,8 @@ namespace CompetitionTeamManager.Models
 
         // Get All Subteams for Member View
 
+        // DUAA: Retrieves subteam information for the Member Subteams page.
+        // DUAA: STRING_AGG combines the names of the leads assigned to each subteam.
         public DataTable GetSubteamsForMemberView()
         {
             DataTable DT = new DataTable();
@@ -597,6 +615,7 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Details
 
+        // DUAA: Retrieves the selected subteam details together with its parent team name.
         public DataTable GetSubteamDetails(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -640,6 +659,7 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Leads
 
+        // DUAA: Retrieves active Subteam Leads assigned to the selected subteam.
         public DataTable GetSubteamLeads(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -684,6 +704,8 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Members
 
+        // DUAA: Retrieves active members of the selected subteam and displays each person's role.
+        // DUAA: CASE with EXISTS checks whether the member is also listed in LEADS_SUBTEAM.
         public DataTable GetSubteamMembers(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -743,6 +765,7 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Discussion Pages
 
+        // DUAA: Retrieves discussion pages associated with the selected subteam, including the creator name.
         public DataTable GetSubteamDiscussionPages(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -790,6 +813,8 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Upcoming Events
 
+        // DUAA: Retrieves upcoming events created by leads of the selected subteam.
+        // DUAA: TRY_CONVERT safely builds a date from the stored year, month, and day before comparing it with today.
         public DataTable GetSubteamUpcomingEvents(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -853,6 +878,8 @@ namespace CompetitionTeamManager.Models
 
         // Get Subteam Documents
 
+        // DUAA: Retrieves documents attached to projects assigned to the selected subteam.
+        // DUAA: The result includes project information and the name of the user who uploaded each document.
         public DataTable GetSubteamDocuments(int subteamID)
         {
             DataTable DT = new DataTable();
@@ -1536,68 +1563,56 @@ namespace CompetitionTeamManager.Models
         // Creates a new discussion page and links it to one or more subteams
         // Uses Query 9.2 (Adjusted)
         */
-        public void sqlCommand_createDiscussionPage(
-            string title,
-            string topic,
-            int? userId,
-            List<int> subteamIds)
+      
+          public bool sqlCommand_createDiscussionPage(string title, string topic, int? userId, List<int> subteamIds)
+{
+    var ids = (subteamIds ?? new List<int>()).Where(i => i > 0).Distinct().ToList();
+    if (ids.Count == 0) return false;
+
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+
+        int pageId;
+        using (var cmd = new SqlCommand(@"
+            DECLARE @NextPageID INT;
+            SELECT @NextPageID = ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE] WITH (UPDLOCK, HOLDLOCK);
+
+            INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
+            VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
+
+            SELECT @NextPageID;", _conn, tx))
         {
-            string insertPageQuery = @"
-                DECLARE @NextPageID INT = (SELECT ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE]);
-
-                INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
-                VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
-
-                SELECT @NextPageID;
-            ";
-
-            string linkSubteamQuery = @"
-                INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
-                VALUES (@SubteamID, @PageID);
-            ";
-
-            try
-            {
-                // Open the connection
-                _conn.Open();
-
-                int createdPageId = 1;
-
-                // Create the SQL command & attach it to your SQL connection
-                using (SqlCommand sql_cmd = new SqlCommand(insertPageQuery, _conn))
-                {
-                    // Attach parameter values
-                    sql_cmd.Parameters.AddWithValue("@Title", title);
-                    sql_cmd.Parameters.AddWithValue("@Topic", topic);
-                    sql_cmd.Parameters.AddWithValue("@UserID", (object?)userId ?? DBNull.Value);
-
-                    // Execute the INSERT and retrieve the generated page_ID
-                    createdPageId = Convert.ToInt32(sql_cmd.ExecuteScalar());
-                }
-
-                // Link each selected subteam to the new discussion page
-                if (subteamIds != null)
-                {
-                    foreach (int subteamId in subteamIds.Distinct())
-                    {
-                        using SqlCommand link_cmd = new SqlCommand(linkSubteamQuery, _conn);
-                        link_cmd.Parameters.AddWithValue("@SubteamID", subteamId);
-                        link_cmd.Parameters.AddWithValue("@PageID", createdPageId);
-                        link_cmd.ExecuteNonQuery();
-                    }
-                }
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error: " + ex.Message);
-            }
-            finally
-            {
-                // Close the connection regardless of whether an exception occurred
-                _conn.Close();
-            }
+            cmd.Parameters.AddWithValue("@Title", title);
+            cmd.Parameters.AddWithValue("@Topic", topic);
+            cmd.Parameters.AddWithValue("@UserID", (object?)userId ?? DBNull.Value);
+            pageId = Convert.ToInt32(cmd.ExecuteScalar());
         }
 
+        foreach (int subteamId in ids)
+        {
+            using var link = new SqlCommand(@"
+                INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
+                VALUES (@SubteamID, @PageID);", _conn, tx);
+            link.Parameters.AddWithValue("@SubteamID", subteamId);
+            link.Parameters.AddWithValue("@PageID", pageId);
+            link.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error: " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
 
 
         /*
@@ -1653,39 +1668,32 @@ namespace CompetitionTeamManager.Models
         // Deletes messages, unlinks subteams, and deletes a discussion page by ID
         // Uses Query 9.6 (Adjusted)
         */
-        public void sqlCommand_deleteDiscussionPage(int pageId)
-        {
-            string query = @"
-                DELETE FROM [MESSAGE]                             WHERE Page_ID = @PageID;
-                DELETE FROM [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] WHERE page_ID = @PageID;
-                DELETE FROM [DISCUSSION_PAGE]                     WHERE page_ID = @PageID;
-            ";
-
-            try
-            {
-                // Open the connection
-                _conn.Open();
-
-                // Create the SQL command & attach it to your SQL connection
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
-
-                // Attach parameter value
-                sql_cmd.Parameters.AddWithValue("@PageID", pageId);
-
-                // Execute the DELETE commands
-                sql_cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error: " + ex.Message);
-            }
-            finally
-            {
-                // Close the connection regardless of whether an exception occurred
-                _conn.Close();
-            }
-        }
-
+       
+        public bool sqlCommand_deleteDiscussionPage(int pageId)
+{
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+        using SqlCommand cmd = new SqlCommand(@"
+            DELETE FROM [MESSAGE] WHERE Page_ID = @PageID;
+            DELETE FROM [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] WHERE page_ID = @PageID;
+            DELETE FROM [DISCUSSION_PAGE] WHERE page_ID = @PageID;", _conn, tx);
+        cmd.Parameters.AddWithValue("@PageID", pageId);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error: " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
 
 
         /*
@@ -1806,11 +1814,19 @@ namespace CompetitionTeamManager.Models
             string content)
         {
             string query = @"
-                DECLARE @NextMsgID INT = (SELECT ISNULL(MAX(msg_ID), 0) + 1 FROM [MESSAGE]);
+    SET XACT_ABORT ON;
+    BEGIN TRANSACTION;
 
-                INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
-                VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
-            ";
+    DECLARE @NextMsgID INT;
+
+    SELECT @NextMsgID = ISNULL(MAX(msg_ID), 0) + 1
+    FROM [MESSAGE] WITH (UPDLOCK, HOLDLOCK);
+
+    INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
+    VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
+
+    COMMIT TRANSACTION;
+";
 
             try
             {
@@ -1928,40 +1944,67 @@ namespace CompetitionTeamManager.Models
         // Returns active members and leads belonging to the subteam(s) associated with a discussion page
         // Uses Query 3.2 (Adjusted)
         */
+        // DUAA: Retrieves the active users who should appear in the members panel of a discussion page.
+        // DUAA: Admins are included even when they are not assigned to one of the page's associated subteams.
+        // DUAA: The CASE expression gives Admin priority, then checks for Subteam Lead, otherwise labels the user Member.
         public DataTable sqlCommand_getGroupChatMembers(int pageId)
         {
             DataTable DT_name = new DataTable();
+            // DUAA: Issue #7 fix - include Admin accounts in the discussion members panel.
             string query = @"
-                SELECT DISTINCT
-                    U.UserID,
-                    U.First_Name + ' ' + U.Last_Name AS FullName,
-                    CASE
-                        WHEN EXISTS (
-                            SELECT 1
-                            FROM [LEADS_SUBTEAM] LS
-                            JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] S2 ON LS.Subteam_ID = S2.Subteam_ID
-                            WHERE LS.Member_ID = U.UserID AND S2.page_ID = @PageID
-                        ) THEN 'Subteam Lead'
-                        ELSE 'Member'
-                    END AS MemberRole
-                FROM [User] U
-                WHERE U.IsActive = 1
-                  AND (
-                      U.UserID IN (
-                          SELECT B.Member_ID
-                          FROM [BELONGS_TO] B
-                          JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP ON B.Subteam_ID = SADP.Subteam_ID
-                          WHERE SADP.page_ID = @PageID
-                      )
-                      OR U.UserID IN (
-                          SELECT LS.Member_ID
-                          FROM [LEADS_SUBTEAM] LS
-                          JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP ON LS.Subteam_ID = SADP.Subteam_ID
-                          WHERE SADP.page_ID = @PageID
-                      )
-                  )
-                ORDER BY FullName ASC;
-            ";
+    SELECT DISTINCT
+        U.UserID,
+        U.First_Name + ' ' + U.Last_Name AS FullName,
+        CASE  
+            WHEN EXISTS (
+                SELECT 1
+                FROM [Admin] A
+                WHERE A.UserID = U.UserID
+            ) THEN 'Admin'
+
+            WHEN EXISTS (
+                SELECT 1
+                FROM [LEADS_SUBTEAM] LS
+                JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] S2
+                    ON LS.Subteam_ID = S2.Subteam_ID
+                WHERE LS.Member_ID = U.UserID
+                  AND S2.page_ID = @PageID
+            ) THEN 'Subteam Lead'
+
+            ELSE 'Member'
+        END AS MemberRole
+
+    FROM [User] U
+
+    WHERE U.IsActive = 1
+      AND (
+          EXISTS (
+              SELECT 1
+              FROM [BELONGS_TO] B
+              JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP
+                  ON B.Subteam_ID = SADP.Subteam_ID
+              WHERE B.Member_ID = U.UserID
+                AND SADP.page_ID = @PageID
+          )
+
+          OR EXISTS (
+              SELECT 1
+              FROM [LEADS_SUBTEAM] LS
+              JOIN [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] SADP
+                  ON LS.Subteam_ID = SADP.Subteam_ID
+              WHERE LS.Member_ID = U.UserID
+                AND SADP.page_ID = @PageID
+          )
+
+          OR EXISTS (
+              SELECT 1
+              FROM [Admin] A
+              WHERE A.UserID = U.UserID
+          )
+      )
+
+    ORDER BY FullName ASC;
+";
 
             try
             {
@@ -2109,52 +2152,95 @@ namespace CompetitionTeamManager.Models
         // TEAM MEMBERS PAGE (queries 3.1a + 3.1b)
         // searchBy = "name" or "subteam", searchTerm = "" shows everyone
         // ============================================================
-        public DataTable GetTeamMembers(string searchTerm, string searchBy)
+
+
+        // DUAA: Issue #5 fix - use EXISTS for subteam filtering so the main joins still return every subteam for the member.
+        // DUAA: Retrieves active team members and combines each member's subteam names and visible projects.
+        // DUAA: Name search filters by the member's full name; subteam search checks whether the member belongs to a matching subteam.
+        // DUAA: The EXISTS filter uses separate aliases (B3 and S3), leaving the main LEFT JOINs unfiltered.
+        // DUAA: This allows STRING_AGG to display all subteams for a matching member, not only the subteam used by the search.
+        public DataTable GetTeamMembers(string searchTerm, string searchBy) 
         {
             DataTable dt = new DataTable();
+
             string query = @"
-                SELECT
-                    U.UserID,
-                    U.First_Name,
-                    U.Last_Name,
-                    ISNULL(STRING_AGG(S.Subteam_Name, ', '), 'Unassigned') AS Subteam_Name,
-                    ISNULL((
-                        SELECT STRING_AGG(P.Project_Name, ', ')
-                        FROM [PROJECT] P
-                        WHERE P.Project_IsVisible = 1
-                          AND P.Project_ID IN (
-                              SELECT W.Project_ID
-                              FROM [BELONGS_TO] B2
-                              JOIN [SUBTEAM_WORKS_ON_PROJECT] W ON B2.Subteam_ID = W.Subteam_ID
-                              WHERE B2.Member_ID = U.UserID)
-                    ), 'None') AS Projects
-                FROM [User] U
-                JOIN [MEMBER] M          ON U.UserID     = M.UserID
-                LEFT JOIN [BELONGS_TO] B ON M.UserID     = B.Member_ID
-                LEFT JOIN [SUBTEAM] S    ON B.Subteam_ID = S.Subteam_ID
-                WHERE U.IsActive = 1
-                  AND (
-                        @SearchTerm = ''
-                     OR (@SearchBy = 'name'
-                         AND (U.First_Name + ' ' + U.Last_Name) LIKE '%' + @SearchTerm + '%')
-                     OR (@SearchBy = 'subteam'
-                         AND S.Subteam_Name LIKE '%' + @SearchTerm + '%')
+        SELECT
+            U.UserID,
+            U.First_Name,
+            U.Last_Name,
+
+            ISNULL(STRING_AGG(S.Subteam_Name, ', '), 'Unassigned') AS Subteam_Name,
+
+            ISNULL((
+                SELECT STRING_AGG(P.Project_Name, ', ')
+                FROM [PROJECT] P
+                WHERE P.Project_IsVisible = 1
+                  AND P.Project_ID IN (
+                      SELECT W.Project_ID
+                      FROM [BELONGS_TO] B2
+                      JOIN [SUBTEAM_WORKS_ON_PROJECT] W
+                          ON B2.Subteam_ID = W.Subteam_ID
+                      WHERE B2.Member_ID = U.UserID
                   )
-                GROUP BY U.UserID, U.First_Name, U.Last_Name
-                ORDER BY U.First_Name, U.Last_Name;";
+            ), 'None') AS Projects
+
+        FROM [User] U
+        JOIN [MEMBER] M
+            ON U.UserID = M.UserID
+
+        LEFT JOIN [BELONGS_TO] B
+            ON M.UserID = B.Member_ID
+
+        LEFT JOIN [SUBTEAM] S
+            ON B.Subteam_ID = S.Subteam_ID
+
+        WHERE U.IsActive = 1
+          AND (
+                @SearchTerm = ''
+
+             OR (@SearchBy = 'name'
+                 AND (U.First_Name + ' ' + U.Last_Name)
+                     LIKE '%' + @SearchTerm + '%')
+
+             OR (@SearchBy = 'subteam'
+                 AND EXISTS (
+                     SELECT 1
+                     FROM [BELONGS_TO] B3
+                     JOIN [SUBTEAM] S3
+                         ON B3.Subteam_ID = S3.Subteam_ID
+                     WHERE B3.Member_ID = U.UserID
+                       AND S3.Subteam_Name LIKE '%' + @SearchTerm + '%'
+                 ))
+          )
+
+        GROUP BY U.UserID, U.First_Name, U.Last_Name
+        ORDER BY U.First_Name, U.Last_Name;
+    ";
+
             try
             {
                 _conn.Open();
+
                 using SqlCommand cmd = new SqlCommand(query, _conn);
+
                 cmd.Parameters.AddWithValue("@SearchTerm", searchTerm ?? "");
                 cmd.Parameters.AddWithValue("@SearchBy", searchBy ?? "name");
+
                 using SqlDataReader reader = cmd.ExecuteReader();
                 dt.Load(reader);
             }
-            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
-            finally { _conn.Close(); }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                _conn.Close();
+            }
+
             return dt;
         }
+
         // ============================================================
         // GALLERY PAGE (query 8.5)
         // ============================================================
@@ -2189,7 +2275,7 @@ namespace CompetitionTeamManager.Models
                     Event_ID,
                     Event_Title,
                     Event_Description,
-                    DATEFROMPARTS(Event_Date_Year, Event_Date_Month, Event_Date_Day) AS Event_Date
+                    TRY_CONVERT(DATE, CONCAT(Event_Date_Year, '-', Event_Date_Month, '-', Event_Date_Day)) AS Event_Date
                 FROM [EVENT]
                 ORDER BY Event_Date_Year ASC, Event_Date_Month ASC, Event_Date_Day ASC;";
             try
@@ -2227,8 +2313,9 @@ namespace CompetitionTeamManager.Models
                 JOIN [PROJECT] P                ON T.Project_ID = P.Project_ID
                 JOIN [SUBTEAM] S                ON T.Subteam_ID = S.Subteam_ID
                 WHERE MWT.Member_ID = @MemberID
-                ORDER BY T.T_Due_Date_Year ASC, T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
-
+              ORDER BY
+                    CASE WHEN T.T_Due_Date_Year IS NULL THEN 1 ELSE 0 END,
+                    T.T_Due_Date_Year ASC, T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
             try
             {
                 _conn.Open();
@@ -2240,6 +2327,60 @@ namespace CompetitionTeamManager.Models
             catch (SqlException ex)
             {
                 Console.WriteLine("Database Error (Tasks_GetByMember): " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return dt;
+        }
+
+        // ============================================================
+        // TASKS DASHBOARD (leader / admin view on the Tasks page)
+        // One row per subteam: total, completed, in progress, pending, overdue.
+        // Admin sees every subteam; a Subteam Lead sees only the subteams they lead.
+        // ============================================================
+        public DataTable Tasks_GetDashboardStats(int memberId, bool isAdmin)
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT
+            S.Subteam_ID,
+            S.Subteam_Name,
+            COUNT(T.Task_ID) AS Total_Tasks,
+            SUM(CASE WHEN T.Task_Status = 'Completed'   THEN 1 ELSE 0 END) AS Completed_Tasks,
+            SUM(CASE WHEN T.Task_Status = 'In Progress' THEN 1 ELSE 0 END) AS InProgress_Tasks,
+            SUM(CASE WHEN T.Task_ID IS NOT NULL
+                      AND ISNULL(T.Task_Status, 'Pending') NOT IN ('Completed', 'In Progress')
+                     THEN 1 ELSE 0 END) AS Pending_Tasks,
+            SUM(CASE WHEN ISNULL(T.Task_Status, '') <> 'Completed'
+                      AND TRY_CONVERT(DATE, CONCAT(T.T_Due_Date_Year,
+                              RIGHT('0' + CAST(T.T_Due_Date_Month AS VARCHAR(2)), 2),
+                              RIGHT('0' + CAST(T.T_Due_Date_Day   AS VARCHAR(2)), 2)), 112)
+                          < CAST(GETDATE() AS DATE)
+                     THEN 1 ELSE 0 END) AS Overdue_Tasks
+        FROM [SUBTEAM] S
+        LEFT JOIN [TASK] T ON T.Subteam_ID = S.Subteam_ID
+        WHERE @IsAdmin = 1
+           OR S.Subteam_ID IN (SELECT LS.Subteam_ID
+                               FROM [LEADS_SUBTEAM] LS
+                               WHERE LS.Member_ID = @MemberID)
+        GROUP BY S.Subteam_ID, S.Subteam_Name
+        ORDER BY S.Subteam_Name;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@MemberID", memberId);
+                cmd.Parameters.AddWithValue("@IsAdmin", isAdmin ? 1 : 0);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error (Tasks_GetDashboardStats): " + ex.Message);
             }
             finally
             {
@@ -2295,10 +2436,17 @@ namespace CompetitionTeamManager.Models
                         FROM [MEMBER_WORKS_ON_TASK] MWT
                         JOIN [User] U ON MWT.Member_ID = U.UserID
                         WHERE MWT.Task_ID = T.Task_ID
-                    ), 'Unassigned') AS AssignedTo
+                    ), 'Unassigned') AS AssignedTo,
+                    ISNULL((
+                       SELECT STRING_AGG(CAST(MWT2.Member_ID AS VARCHAR(10)), ',')
+                       FROM [MEMBER_WORKS_ON_TASK] MWT2
+                      WHERE MWT2.Task_ID = T.Task_ID
+                   ), '') AS AssignedIds
                 FROM [TASK] T
                 WHERE T.Subteam_ID = @SubteamID
-                ORDER BY T.T_Due_Date_Year ASC, T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
+               ORDER BY
+                 CASE WHEN T.T_Due_Date_Year IS NULL THEN 1 ELSE 0 END,
+                    T.T_Due_Date_Year ASC, T.T_Due_Date_Month ASC, T.T_Due_Date_Day ASC;";
 
             try
             {
@@ -2321,154 +2469,7 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
-        public void TasksList_CreateTask(
-            string title,
-            string description,
-            string deliverables,
-            string priority,
-            int dueDay,
-            int dueMonth,
-            int dueYear,
-            int projectId,
-            int subteamId,
-            int leadMemberId,
-            int assignedMemberId)
-        {
-            string query = @"
-                DECLARE @NextTaskID INT = (SELECT ISNULL(MAX(Task_ID), 0) + 1 FROM [TASK]);
-
-                INSERT INTO [TASK] (
-                    Task_ID, Task_Title, Task_Description, Task_Deliverables,
-                    Task_Status, Task_Priority,
-                    T_Start_Date_Day, T_Start_Date_Month, T_Start_Date_Year,
-                    T_Due_Date_Day, T_Due_Date_Month, T_Due_Date_Year,
-                    Project_ID, Subteam_ID, Lead_Member_ID
-                )
-                VALUES (
-                    @NextTaskID, @Title, @Description, @Deliverables,
-                    'Pending', @Priority,
-                    DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()),
-                    @DueDay, @DueMonth, @DueYear,
-                    @ProjectID, @SubteamID, @LeadMemberID
-                );
-
-                IF @AssignedMemberID > 0
-                BEGIN
-                    INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
-                    VALUES (@AssignedMemberID, @NextTaskID);
-                END;";
-
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@Title", title);
-                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Deliverables", (object?)deliverables ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Priority", priority);
-                cmd.Parameters.AddWithValue("@DueDay", dueDay);
-                cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
-                cmd.Parameters.AddWithValue("@DueYear", dueYear);
-                cmd.Parameters.AddWithValue("@ProjectID", projectId);
-                cmd.Parameters.AddWithValue("@SubteamID", subteamId);
-                cmd.Parameters.AddWithValue("@LeadMemberID", leadMemberId > 0 ? (object)leadMemberId : DBNull.Value);
-                cmd.Parameters.AddWithValue("@AssignedMemberID", assignedMemberId);
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (TasksList_CreateTask): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-        }
-
-        public void TasksList_UpdateTask(
-            int taskId,
-            string title,
-            string description,
-            string deliverables,
-            string priority,
-            string status,
-            int dueDay,
-            int dueMonth,
-            int dueYear,
-            int assignedMemberId)
-        {
-            string query = @"
-                UPDATE [TASK]
-                SET Task_Title        = @Title,
-                    Task_Description  = @Description,
-                    Task_Deliverables = @Deliverables,
-                    Task_Priority     = @Priority,
-                    Task_Status       = @Status,
-                    T_Due_Date_Day    = @DueDay,
-                    T_Due_Date_Month  = @DueMonth,
-                    T_Due_Date_Year   = @DueYear
-                WHERE Task_ID = @TaskID;
-
-                IF @AssignedMemberID > 0
-                BEGIN
-                    DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
-                    INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
-                    VALUES (@AssignedMemberID, @TaskID);
-                END;";
-
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.Parameters.AddWithValue("@Title", title);
-                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Deliverables", (object?)deliverables ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Priority", priority);
-                cmd.Parameters.AddWithValue("@Status", status);
-                cmd.Parameters.AddWithValue("@DueDay", dueDay);
-                cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
-                cmd.Parameters.AddWithValue("@DueYear", dueYear);
-                cmd.Parameters.AddWithValue("@AssignedMemberID", assignedMemberId);
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (TasksList_UpdateTask): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-        }
-
-        public void TasksList_DeleteTask(int taskId)
-        {
-            string query = @"
-                DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
-                DELETE FROM [TASK_DOCUMENT]        WHERE Task_ID = @TaskID;
-                DELETE FROM [ASSISTANCE_REQUEST]   WHERE Task_ID = @TaskID;
-                DELETE FROM [TASK]                 WHERE Task_ID = @TaskID;";
-
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (TasksList_DeleteTask): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-        }
+      
 
         public DataTable Task_GetDetails(int taskId)
         {
@@ -2561,48 +2562,51 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
-        public void Task_SubmitDocument(int taskId, int userId, string fileName, string filePath)
-        {
-            string ext = System.IO.Path.GetExtension(fileName).TrimStart('.');
-            if (string.IsNullOrWhiteSpace(ext)) ext = "file";
+      public bool Task_SubmitDocument(int taskId, int userId, string fileName, string filePath)
+{
+    string ext = System.IO.Path.GetExtension(fileName).TrimStart('.');
+    if (string.IsNullOrWhiteSpace(ext)) ext = "file";
 
-            string query = @"
-                DECLARE @NextDocID INT = (SELECT ISNULL(MAX(Document_ID), 0) + 1 FROM [DOCUMENT]);
+    string query = @"
+        DECLARE @NextDocID INT;
+        SELECT @NextDocID = ISNULL(MAX(Document_ID), 0) + 1 FROM [DOCUMENT] WITH (UPDLOCK, HOLDLOCK);
 
-                INSERT INTO [DOCUMENT] (
-                    Document_ID, Document_Filename, Document_FilePath, Document_Type,
-                    Document_Fileformat, D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year, [User_ID]
-                )
-                VALUES (
-                    @NextDocID, @Filename, @FilePath, 'Submission',
-                    @Format, DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()), @UserID
-                );
+        INSERT INTO [DOCUMENT] (
+            Document_ID, Document_Filename, Document_FilePath, Document_Type,
+            Document_Fileformat, D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year, [User_ID]
+        )
+        VALUES (
+            @NextDocID, @Filename, @FilePath, 'Submission',
+            @Format, DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()), @UserID
+        );
 
-                INSERT INTO [TASK_DOCUMENT] (Task_ID, Document_ID)
-                VALUES (@TaskID, @NextDocID);";
+        INSERT INTO [TASK_DOCUMENT] (Task_ID, Document_ID)
+        VALUES (@TaskID, @NextDocID);";
 
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@Filename", fileName);
-                cmd.Parameters.AddWithValue("@FilePath", string.IsNullOrWhiteSpace(filePath) ? (object)DBNull.Value : filePath);
-                cmd.Parameters.AddWithValue("@Format", ext);
-                cmd.Parameters.AddWithValue("@UserID", userId);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.ExecuteNonQuery();
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (Task_SubmitDocument): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-        }
-
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+        using SqlCommand cmd = new SqlCommand(query, _conn, tx);
+        cmd.Parameters.AddWithValue("@Filename", fileName);
+        cmd.Parameters.AddWithValue("@FilePath", string.IsNullOrWhiteSpace(filePath) ? (object)DBNull.Value : filePath);
+        cmd.Parameters.AddWithValue("@Format", ext);
+        cmd.Parameters.AddWithValue("@UserID", userId);
+        cmd.Parameters.AddWithValue("@TaskID", taskId);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (Task_SubmitDocument): " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
         public DataTable Task_GetAssistanceRequests(int taskId)
         {
             DataTable dt = new DataTable();
@@ -2670,48 +2674,52 @@ namespace CompetitionTeamManager.Models
                     _conn.Close();
             }
         }
+         public int Task_CreateDiscussion(int taskId, int userId, string title, string description)
+{
+    int newPageId = 0;
+    string query = @"
+        DECLARE @SubteamID INT = (SELECT Subteam_ID FROM [TASK] WHERE Task_ID = @TaskID);
+        IF @SubteamID IS NULL
+        BEGIN
+            SELECT 0;
+            RETURN;
+        END;
 
-        public int Task_CreateDiscussion(int taskId, int userId, string title, string description)
-        {
-            int newPageId = 0;
-            string query = @"
-                DECLARE @NextPageID INT = (SELECT ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE]);
-                DECLARE @SubteamID INT = (SELECT Subteam_ID FROM [TASK] WHERE Task_ID = @TaskID);
+        DECLARE @NextPageID INT;
+        SELECT @NextPageID = ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE] WITH (UPDLOCK, HOLDLOCK);
 
-                INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
-                VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
+        INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
+        VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
 
-                IF @SubteamID IS NOT NULL
-                BEGIN
-                    INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
-                    VALUES (@SubteamID, @NextPageID);
-                END;
+        INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
+        VALUES (@SubteamID, @NextPageID);
 
-                SELECT @NextPageID;";
+        SELECT @NextPageID;";
 
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.Parameters.AddWithValue("@Title", title);
-                cmd.Parameters.AddWithValue("@Topic", string.IsNullOrWhiteSpace(description) ? title : description);
-                cmd.Parameters.AddWithValue("@UserID", userId);
-                newPageId = Convert.ToInt32(cmd.ExecuteScalar());
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (Task_CreateDiscussion): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
-
-            return newPageId;
-        }
-
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+        using SqlCommand cmd = new SqlCommand(query, _conn, tx);
+        cmd.Parameters.AddWithValue("@TaskID", taskId);
+        cmd.Parameters.AddWithValue("@Title", title);
+        cmd.Parameters.AddWithValue("@Topic", string.IsNullOrWhiteSpace(description) ? title : description);
+        cmd.Parameters.AddWithValue("@UserID", userId);
+        newPageId = Convert.ToInt32(cmd.ExecuteScalar());
+        tx.Commit();
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (Task_CreateDiscussion): " + ex.Message);
+        newPageId = 0;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+    return newPageId;
+}
+        
         public DataTable Subteam_GetLeads()
         {
             DataTable dt = new DataTable();
@@ -2853,7 +2861,183 @@ namespace CompetitionTeamManager.Models
 
             return saved;
         }
+       // uppp
+       private void SyncTaskAssignees(SqlTransaction tx, int taskId, List<int> memberIds)
+      {
+      var ids = (memberIds ?? new List<int>()).Where(i => i > 0).Distinct().ToList();
 
+      // الـ ids أرقام int فالـ join آمن
+    string deleteSql = ids.Count == 0
+         ? "DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;"
+        : $"DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID AND Member_ID NOT IN ({string.Join(",", ids)});";
+
+       using (var del = new SqlCommand(deleteSql, _conn, tx))
+       {
+          del.Parameters.AddWithValue("@TaskID", taskId);
+          del.ExecuteNonQuery();
+        }
+
+      foreach (int memberId in ids)
+      {
+         using var ins = new SqlCommand(@"
+             IF NOT EXISTS (SELECT 1 FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID AND Member_ID = @MemberID)
+                  INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID) VALUES (@MemberID, @TaskID);", _conn, tx);
+         ins.Parameters.AddWithValue("@TaskID", taskId);
+        ins.Parameters.AddWithValue("@MemberID", memberId);
+        ins.ExecuteNonQuery();
+    }
+}
+
+public bool TasksList_CreateTask(
+    string title, string description, string deliverables, string priority,
+    int dueDay, int dueMonth, int dueYear,
+    int projectId, int subteamId, int leadMemberId, List<int> assignedMemberIds)
+{
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+
+        string query = @"
+            DECLARE @NextTaskID INT;
+            SELECT @NextTaskID = ISNULL(MAX(Task_ID), 0) + 1 FROM [TASK] WITH (UPDLOCK, HOLDLOCK);
+
+            INSERT INTO [TASK] (
+                Task_ID, Task_Title, Task_Description, Task_Deliverables,
+                Task_Status, Task_Priority,
+                T_Start_Date_Day, T_Start_Date_Month, T_Start_Date_Year,
+                T_Due_Date_Day, T_Due_Date_Month, T_Due_Date_Year,
+                Project_ID, Subteam_ID, Lead_Member_ID
+            )
+            VALUES (
+                @NextTaskID, @Title, @Description, @Deliverables,
+                'Pending', @Priority,
+                DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()),
+                @DueDay, @DueMonth, @DueYear,
+                @ProjectID, @SubteamID, @LeadMemberID
+            );
+
+            SELECT @NextTaskID;";
+
+        int newTaskId;
+        using (var cmd = new SqlCommand(query, _conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@Title", title);
+            cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Deliverables", (object?)deliverables ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Priority", priority);
+            cmd.Parameters.AddWithValue("@DueDay", dueDay);
+            cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
+            cmd.Parameters.AddWithValue("@DueYear", dueYear);
+            cmd.Parameters.AddWithValue("@ProjectID", projectId);
+            cmd.Parameters.AddWithValue("@SubteamID", subteamId);
+            cmd.Parameters.AddWithValue("@LeadMemberID", leadMemberId > 0 ? (object)leadMemberId : DBNull.Value);
+            newTaskId = Convert.ToInt32(cmd.ExecuteScalar());
+        }
+
+        SyncTaskAssignees(tx, newTaskId, assignedMemberIds);
+
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (TasksList_CreateTask): " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
+
+public bool TasksList_UpdateTask(
+    int taskId, string title, string description, string deliverables,
+    string priority, string status, int dueDay, int dueMonth, int dueYear,
+    List<int> assignedMemberIds)
+{
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+
+        string query = @"
+            UPDATE [TASK]
+            SET Task_Title        = @Title,
+                Task_Description  = @Description,
+                Task_Deliverables = @Deliverables,
+                Task_Priority     = @Priority,
+                Task_Status       = @Status,
+                T_Due_Date_Day    = @DueDay,
+                T_Due_Date_Month  = @DueMonth,
+                T_Due_Date_Year   = @DueYear
+            WHERE Task_ID = @TaskID;";
+
+        int rows;
+        using (var cmd = new SqlCommand(query, _conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@TaskID", taskId);
+            cmd.Parameters.AddWithValue("@Title", title);
+            cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Deliverables", (object?)deliverables ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Priority", priority);
+            cmd.Parameters.AddWithValue("@Status", status);
+            cmd.Parameters.AddWithValue("@DueDay", dueDay);
+            cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
+            cmd.Parameters.AddWithValue("@DueYear", dueYear);
+            rows = cmd.ExecuteNonQuery();
+        }
+
+        if (rows == 0) return false;
+
+        SyncTaskAssignees(tx, taskId, assignedMemberIds);
+
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (TasksList_UpdateTask): " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+}
+
+public bool TasksList_DeleteTask(int taskId)
+{
+    try
+    {
+        _conn.Open();
+        using SqlTransaction tx = _conn.BeginTransaction();
+
+        string query = @"
+            DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
+            DELETE FROM [TASK_DOCUMENT]        WHERE Task_ID = @TaskID;
+            DELETE FROM [ASSISTANCE_REQUEST]   WHERE Task_ID = @TaskID;
+            DELETE FROM [TASK]                 WHERE Task_ID = @TaskID;";
+
+        using (var cmd = new SqlCommand(query, _conn, tx))
+        {
+            cmd.Parameters.AddWithValue("@TaskID", taskId);
+            cmd.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+        return true;
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (TasksList_DeleteTask): " + ex.Message);
+        return false;
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+     }
     
     }
 }
