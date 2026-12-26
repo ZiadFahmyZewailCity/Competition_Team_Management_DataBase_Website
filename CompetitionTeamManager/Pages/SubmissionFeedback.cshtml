@@ -1,0 +1,37 @@
+﻿@page
+@model CompetitionTeamManager.Pages.SubmissionFeedbackModel
+@using System.Data
+@{
+    ViewData["Title"] = "Submission Feedback";
+}
+
+<div class="container py-5">
+    <h1>Submission Feedback</h1>
+
+    @if (Model.Submissions.Rows.Count == 0)
+    {
+        <p>No submissions for your subteam yet.</p>
+    }
+
+    @foreach (DataRow row in Model.Submissions.Rows)
+    {
+        <div class="card p-3 mt-3">
+            <h5>@row["Task_Title"]</h5>
+            <p>File: @row["Document_Filename"]</p>
+
+            @if (row["Rating"] != DBNull.Value)
+            {
+                <p><strong>Feedback (@row["Rating"]/5):</strong> @row["Comment"]</p>
+            }
+            else
+            {
+                <form method="post">
+                    <input type="hidden" name="documentId" value="@row["Document_ID"]" />
+                    <textarea name="comment" class="form-control mb-2" placeholder="Comment" required></textarea>
+                    <input type="number" name="rating" class="form-control mb-2" min="1" max="5" placeholder="Rating 1-5" required />
+                    <button type="submit" class="btn btn-primary">Send feedback</button>
+                </form>
+            }
+        </div>
+    }
+</div>

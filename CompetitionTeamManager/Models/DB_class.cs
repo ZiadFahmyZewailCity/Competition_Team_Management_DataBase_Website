@@ -12,7 +12,7 @@ namespace CompetitionTeamManager.Models
         public DB_class()
         {
             string connectionString =
-                "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+                "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
 
             _conn = new SqlConnection(connectionString);
         }
@@ -2213,6 +2213,299 @@ namespace CompetitionTeamManager.Models
             finally { _conn.Close(); }
             return dt;
         }
+
+
+
+
+
+
+
+        //Salma
+
+        // SUBMISSION FEEDBACK PAGE
+        public DataTable Feedback_GetSubmissions(int leadId)
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT D.Document_ID, D.Document_Filename, T.Task_Title, F.Comment, F.Rating
+        FROM [LEADS_SUBTEAM] L
+        JOIN [TASK] T ON T.Subteam_ID = L.Subteam_ID
+        JOIN [TASK_DOCUMENT] TD ON TD.Task_ID = T.Task_ID
+        JOIN [DOCUMENT] D ON D.Document_ID = TD.Document_ID
+        LEFT JOIN [FEEDBACK] F ON F.Document_ID = D.Document_ID
+        WHERE L.Member_ID = @LeadID
+        ORDER BY D.Document_ID DESC;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@LeadID", leadId);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public void Feedback_Add(int documentId, int leadId, string comment, int rating)
+        {
+            // Saves only if this lead leads the subteam that owns the task
+            string query = @"
+        INSERT INTO [FEEDBACK] (Feedback_ID, Comment, Rating, feedback_date, UserID, Document_ID)
+        SELECT (SELECT ISNULL(MAX(Feedback_ID), 0) + 1 FROM [FEEDBACK] WITH (UPDLOCK, HOLDLOCK)),
+               @Comment, @Rating, GETDATE(), @LeadID, @DocumentID
+        WHERE EXISTS (
+            SELECT 1
+            FROM [TASK_DOCUMENT] TD
+            JOIN [TASK] T ON T.Task_ID = TD.Task_ID
+            JOIN [LEADS_SUBTEAM] L ON L.Subteam_ID = T.Subteam_ID
+            WHERE TD.Document_ID = @DocumentID AND L.Member_ID = @LeadID);";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@DocumentID", documentId);
+                cmd.Parameters.AddWithValue("@LeadID", leadId);
+                cmd.Parameters.AddWithValue("@Comment", comment ?? "");
+                cmd.Parameters.AddWithValue("@Rating", rating);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+
+
+
+
+        // MANAGE USERS PAGE
+        public DataTable Users_GetAll()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT U.UserID, U.Username, U.First_Name, U.Last_Name, U.Email, U.IsActive,
+               CASE WHEN A.UserID IS NOT NULL THEN 'Admin' ELSE 'Member' END AS UserType
+        FROM [User] U
+        LEFT JOIN [Admin] A ON A.UserID = U.UserID
+        ORDER BY U.UserID;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public bool Users_Create(string username, string firstName, string lastName,
+                                 string password, string email, bool isAdmin)
+        {
+            // XACT_ABORT undoes both inserts if either one fails
+            string query = @"
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @NewID INT = (SELECT ISNULL(MAX(UserID), 0) + 1 FROM [User] WITH (UPDLOCK, HOLDLOCK));
+
+        INSERT INTO [User] (UserID, Username, First_Name, Last_Name, Password_, IsActive, Email)
+        VALUES (@NewID, @Username, @FirstName, @LastName, @Password, 1, @Email);
+
+        IF @IsAdmin = 1
+            INSERT INTO [Admin] (UserID, Appointment_Date) VALUES (@NewID, GETDATE());
+        ELSE
+            INSERT INTO [MEMBER] (UserID, Team_join_date) VALUES (@NewID, GETDATE());
+
+        COMMIT TRANSACTION;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@Username", username);
+                cmd.Parameters.AddWithValue("@FirstName", firstName);
+                cmd.Parameters.AddWithValue("@LastName", lastName);
+                cmd.Parameters.AddWithValue("@Password", password);
+                cmd.Parameters.AddWithValue("@Email", email);
+                cmd.Parameters.AddWithValue("@IsAdmin", isAdmin);
+                cmd.ExecuteNonQuery();
+                return true;
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); return false; }
+            finally { _conn.Close(); }
+        }
+
+        public void Users_SetActive(int userId, bool isActive)
+        {
+            string query = "UPDATE [User] SET IsActive = @IsActive WHERE UserID = @UserID;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@IsActive", isActive);
+                cmd.Parameters.AddWithValue("@UserID", userId);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+
+
+        //Salma
+
+
+
+        // MANAGE MILESTONES PAGE
+        public DataTable Milestones_GetAll()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT mileStone_ID, title, status_, target_date, DESCRIPTION_
+        FROM [MILESTONE]
+        ORDER BY target_date;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public bool Milestones_Create(string title, string status, DateTime? targetDate, string? description,
+                                      int adminId, int timelineId, int projectId)
+        {
+            string query = @"
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @NewID INT = (SELECT ISNULL(MAX(mileStone_ID), 0) + 1 FROM [MILESTONE] WITH (UPDLOCK, HOLDLOCK));
+
+        INSERT INTO [MILESTONE] (mileStone_ID, title, status_, target_date, DESCRIPTION_, Admin_ID)
+        VALUES (@NewID, @Title, @Status, @Date, @Description, @AdminID);
+
+        IF @TimelineID > 0
+            INSERT INTO [TIMELINE_MILESTONE] (timeLine_ID, mileStone_ID) VALUES (@TimelineID, @NewID);
+        IF @ProjectID > 0
+            INSERT INTO [MILESTONE_PROJECT] (mileStone_ID, Project_ID) VALUES (@NewID, @ProjectID);
+
+        COMMIT TRANSACTION;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@Title", title);
+                cmd.Parameters.AddWithValue("@Status", status);
+                cmd.Parameters.AddWithValue("@Date", (object?)targetDate ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@AdminID", adminId);
+                cmd.Parameters.AddWithValue("@TimelineID", timelineId);
+                cmd.Parameters.AddWithValue("@ProjectID", projectId);
+                cmd.ExecuteNonQuery();
+                return true;
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); return false; }
+            finally { _conn.Close(); }
+        }
+
+        public void Milestones_Update(int id, string title, string status, DateTime? targetDate, string? description)
+        {
+            string query = @"
+        UPDATE [MILESTONE]
+        SET title = @Title, status_ = @Status, target_date = @Date, DESCRIPTION_ = @Description
+        WHERE mileStone_ID = @ID;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@ID", id);
+                cmd.Parameters.AddWithValue("@Title", title);
+                cmd.Parameters.AddWithValue("@Status", status);
+                cmd.Parameters.AddWithValue("@Date", (object?)targetDate ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+        public void Milestones_Delete(int id)
+        {
+            // Remove the links first, then the milestone
+            string query = @"
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DELETE FROM [TIMELINE_MILESTONE] WHERE mileStone_ID = @ID;
+        DELETE FROM [MILESTONE_PROJECT] WHERE mileStone_ID = @ID;
+        DELETE FROM [MILESTONE] WHERE mileStone_ID = @ID;
+        COMMIT TRANSACTION;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@ID", id);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+
+
+
+
+
+        // MANAGE VISIBILITY PAGE
+        public DataTable Visibility_GetAll()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT 'Photo' AS ItemType, Document_ID AS ItemID, Document_Filename AS ItemName, IsVisible
+        FROM [DOCUMENT] WHERE Document_Type = 'Gallery'
+        UNION ALL
+        SELECT 'Event', Event_ID, Event_Title, IsVisible FROM [EVENT]
+        UNION ALL
+        SELECT 'Achievement', Achievement_ID, Title, IsVisible FROM [ACHIEVEMENT];";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public void Visibility_Set(string itemType, int itemId, bool isVisible)
+        {
+            string query = @"
+        IF @Type = 'Photo' UPDATE [DOCUMENT] SET IsVisible = @Visible WHERE Document_ID = @ID AND Document_Type = 'Gallery';
+        IF @Type = 'Event' UPDATE [EVENT] SET IsVisible = @Visible WHERE Event_ID = @ID;
+        IF @Type = 'Achievement' UPDATE [ACHIEVEMENT] SET IsVisible = @Visible WHERE Achievement_ID = @ID;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@Type", itemType);
+                cmd.Parameters.AddWithValue("@ID", itemId);
+                cmd.Parameters.AddWithValue("@Visible", isVisible);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+
+
+
+
+
 
 
 
