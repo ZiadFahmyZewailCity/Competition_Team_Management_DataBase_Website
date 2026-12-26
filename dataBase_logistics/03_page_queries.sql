@@ -303,11 +303,19 @@ END;
 
 /*
 // SQL Delete Query
-// Removes a member from a subteam
+// Removes a member from a subteam (and revokes lead role if applicable) atomically
 */
+BEGIN TRANSACTION;
+
+DELETE FROM [LEADS_SUBTEAM]
+WHERE Subteam_ID = @Subteam_ID
+  AND Member_ID = @Member_ID;
+
 DELETE FROM [BELONGS_TO]
 WHERE Subteam_ID = @Subteam_ID
   AND Member_ID = @Member_ID;
+
+COMMIT TRANSACTION;
 
 
 // ****Subteam Leads Management (Admin)****
@@ -732,10 +740,16 @@ VALUES (@TaskID, @NextDocID);
 // SQL Insert Query
 // Creates a new assistance request linked to a specific task
 */
-DECLARE @NextReqID INT = (SELECT ISNULL(MAX(Request_ID), 0) + 1 FROM [ASSISTANCE_REQUEST]);
+BEGIN TRANSACTION;
+
+DECLARE @NextReqID INT;
+SELECT @NextReqID = ISNULL(MAX(Request_ID), 0) + 1
+FROM [ASSISTANCE_REQUEST] WITH (UPDLOCK, HOLDLOCK);
 
 INSERT INTO [ASSISTANCE_REQUEST] (Request_ID, Title, Description, Status, feedback_date, UserID, Task_ID)
 VALUES (@NextReqID, @Title, @Description, 'Pending', GETDATE(), @UserID, @TaskID);
+
+COMMIT TRANSACTION;
 
 /*
 // SQL Insert Query
@@ -854,12 +868,41 @@ WHERE TM.timeLine_ID = @TimelineID
 ORDER BY M.target_date ASC;
 
 /*
+// SQL Retrieval Query
+// Returns all tasks linked to a specific timeline ordered by due date
+*/
+SELECT
+    T.Task_ID,
+    T.Task_Title,
+    T.Task_Description,
+    T.Task_Status,
+    T.Task_Priority,
+    T.T_Due_Date_Day,
+    T.T_Due_Date_Month,
+    T.T_Due_Date_Year,
+    S.Subteam_Name
+FROM [TASK] T
+LEFT JOIN [SUBTEAM] S ON T.Subteam_ID = S.Subteam_ID
+WHERE T.Timeline_ID = @TimelineID
+ORDER BY
+    CASE WHEN T.T_Due_Date_Year IS NULL THEN 1 ELSE 0 END,
+    T.T_Due_Date_Year ASC,
+    T.T_Due_Date_Month ASC,
+    T.T_Due_Date_Day ASC;
+
+/*
 // SQL Insert Query
 // Adds a new timeline to [TIMELINE] with an auto-incremented ID
 */
+BEGIN TRANSACTION;
+
+DECLARE @NextTimelineID INT;
+SELECT @NextTimelineID = ISNULL(MAX(timeLine_ID), 0) + 1
+FROM [TIMELINE] WITH (UPDLOCK, HOLDLOCK);
+
 INSERT INTO [TIMELINE] (timeLine_ID, title, DESCRIPTION_, isVisible, member_ID, Admin_ID)
 VALUES (
-    (SELECT ISNULL(MAX(timeLine_ID), 0) + 1 FROM [TIMELINE]),
+    @NextTimelineID,
     @Title,
     @Description,
     @IsVisible,
@@ -867,11 +910,17 @@ VALUES (
     @AdminID
 );
 
+COMMIT TRANSACTION;
+
 /*
 // SQL Insert Query
 // Creates a new event and links it to a specific timeline
 */
-DECLARE @NextEventID INT = (SELECT ISNULL(MAX(Event_ID), 0) + 1 FROM [EVENT]);
+BEGIN TRANSACTION;
+
+DECLARE @NextEventID INT;
+SELECT @NextEventID = ISNULL(MAX(Event_ID), 0) + 1
+FROM [EVENT] WITH (UPDLOCK, HOLDLOCK);
 
 INSERT INTO [EVENT] (
     Event_ID, Event_Title, Event_Description,
@@ -887,6 +936,8 @@ VALUES (
 INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
 VALUES (@TimelineID, @NextEventID);
 
+COMMIT TRANSACTION;
+
 /*
 // SQL Update Query
 // Updates an existing timeline's title, description, and visibility
@@ -899,18 +950,27 @@ WHERE timeLine_ID = @TimelineID;
 
 /*
 // SQL Delete Query
-// Unlinks junction rows and deletes a timeline by ID
+// Clears TASK.Timeline_ID, unlinks junction rows, and deletes a timeline by ID
 */
+BEGIN TRANSACTION;
+
+UPDATE [TASK] SET Timeline_ID = NULL WHERE Timeline_ID = @TimelineID;
 DELETE FROM [TIMELINE_EVENT]     WHERE timeLine_ID = @TimelineID;
 DELETE FROM [TIMELINE_MILESTONE] WHERE timeLine_ID = @TimelineID;
 DELETE FROM [TIMELINE]           WHERE timeLine_ID = @TimelineID;
+
+COMMIT TRANSACTION;
 
 /*
 // SQL Delete Query
 // Unlinks an event from [TIMELINE_EVENT] and deletes it from [EVENT]
 */
+BEGIN TRANSACTION;
+
 DELETE FROM [TIMELINE_EVENT] WHERE Event_ID = @EventID;
 DELETE FROM [EVENT]          WHERE Event_ID = @EventID;
+
+COMMIT TRANSACTION;
 
 
 // ****Events, Team History (Milestones), Achievements & Gallery Pages****
@@ -1080,35 +1140,42 @@ VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
 COMMIT TRANSACTION;
 /*
 // SQL Update Query
-// Updates an existing discussion page's title and topic
+// Updates an existing discussion page's title and topic (creator or Admin only)
 */
 UPDATE [DISCUSSION_PAGE]
 SET title = @Title,
     topic = @Topic
-WHERE page_ID = @PageID;
+WHERE page_ID = @PageID
+  AND (@IsAdmin = 1 OR User_ID = @UserID);
 
 /*
 // SQL Update Query
-// Edits the content of an existing message
+// Edits the content of an existing message (author or Admin only)
 */
 UPDATE [MESSAGE]
 SET Content = @Content
-WHERE msg_ID = @MsgID;
+WHERE msg_ID = @MsgID
+  AND (@IsAdmin = 1 OR User_ID = @UserID);
 
 /*
 // SQL Delete Query
 // Deletes all messages, unlinks subteams, and deletes a discussion page by ID
 */
+BEGIN TRANSACTION;
+
 DELETE FROM [MESSAGE]                             WHERE Page_ID = @PageID;
 DELETE FROM [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] WHERE page_ID = @PageID;
 DELETE FROM [DISCUSSION_PAGE]                     WHERE page_ID = @PageID;
 
+COMMIT TRANSACTION;
+
 /*
 // SQL Delete Query
-// Deletes a single message from [MESSAGE] by ID
+// Deletes a single message from [MESSAGE] by ID (author or Admin only)
 */
 DELETE FROM [MESSAGE]
-WHERE msg_ID = @MsgID;
+WHERE msg_ID = @MsgID
+  AND (@IsAdmin = 1 OR User_ID = @UserID);
 
 /*
 // SQL Retrieval Query
