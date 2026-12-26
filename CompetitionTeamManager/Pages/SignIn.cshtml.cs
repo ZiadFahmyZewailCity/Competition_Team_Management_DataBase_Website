@@ -53,7 +53,7 @@ namespace CompetitionTeamManager.Pages
             HttpContext.Session.SetString("FirstName", row["First_Name"].ToString()!);
 
             //redirects to homepage if successful login
-            return RedirectToPage("/Index");
+            return RedirectToPage("/Tasks");
         }
     }
 }

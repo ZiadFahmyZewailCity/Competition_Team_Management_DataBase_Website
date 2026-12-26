@@ -238,23 +238,45 @@
         </div>
     }
 
-    <h2>My Assigned Tasks</h2>
-    <p class="tasks-subtitle">Track your assigned tasks, deadlines, and current progress.</p>
+    @if (!Model.IsAdmin)
+    {
+        <h2>My Assigned Tasks</h2>
+        <p class="tasks-subtitle">Track your assigned tasks, deadlines, and current progress.</p>
 
-    <div class="stats-container">
-        <div class="stat-card">
-            <h3>Total Tasks</h3>
-            <p>@Model.MyTasks.Count</p>
+        <div class="stats-container">
+            <div class="stat-card">
+                <h3>Total Tasks</h3>
+                <p>@Model.MyTasks.Count</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>In Progress</h3>
+                <p>@Model.MyTasks.Count(t => t.Status == "In Progress")</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Pending</h3>
+                <p>@Model.MyTasks.Count(t => t.Status == "Pending")</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>Completed</h3>
+                <p>@Model.MyTasks.Count(t => t.Status == "Completed")</p>
+            </div>
         </div>
 
-        <div class="stat-card">
-            <h3>In Progress</h3>
-            <p>@Model.MyTasks.Count(t => t.Status == "In Progress")</p>
-        </div>
+        <div class="filter-bar">
+            <input type="text"
+                   id="taskSearchInput"
+                   onkeyup="filterTasks()"
+                   placeholder="Search tasks by title or project..." />
 
-        <div class="stat-card">
-            <h3>Pending</h3>
-            <p>@Model.MyTasks.Count(t => t.Status == "Pending")</p>
+            <select id="statusFilter" onchange="filterTasks()">
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+            </select>
         </div>
 
         <div class="stat-card">
@@ -331,9 +353,53 @@
                         </a>
                     </td>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody id="tasksBody">
+                @foreach (var task in Model.MyTasks)
+                {
+                    <tr data-status="@task.Status">
+                        <td>#@task.TaskID</td>
+                        <td><strong>@task.Title</strong></td>
+                        <td>@task.ProjectName</td>
+                        <td>@task.Deadline</td>
+                        <td>
+                            @if (task.Priority == "High")
+                            {
+                                <span class="text-danger fw-bold">High</span>
+                            }
+                            else if (task.Priority == "Medium")
+                            {
+                                <span class="text-warning fw-bold">Medium</span>
+                            }
+                            else
+                            {
+                                <span class="text-success fw-bold">Low</span>
+                            }
+                        </td>
+                        <td>
+                            @if (task.Status == "Completed")
+                            {
+                                <span class="badge bg-success">Completed</span>
+                            }
+                            else if (task.Status == "In Progress")
+                            {
+                                <span class="badge bg-warning text-dark">In Progress</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Pending</span>
+                            }
+                        </td>
+                        <td>
+                            <a href="/Task?TaskId=@task.TaskID" class="btn btn-sm btn-primary">
+                                Open Task
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 </div>
 
 @section Scripts {

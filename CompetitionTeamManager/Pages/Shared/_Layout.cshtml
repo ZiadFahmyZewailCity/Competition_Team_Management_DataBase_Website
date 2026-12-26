@@ -198,7 +198,7 @@
 
     <header id="header" class="header d-flex align-items-center fixed-top" style="background-color: #ffffff; border-bottom: 3px solid #2bb3c0;">
         <div class="container-fluid container-xl position-relative d-flex align-items-center justify-content-between">
-            <a asp-page="/Index" class="logo d-flex align-items-center">
+            <a asp-page="@(isLoggedIn ? "/Tasks" : "/Index")" class="logo d-flex align-items-center">
                 <img src="~/assets/img/logo.jpeg"
                      asp-append-version="true"
                      alt="EURUS"
@@ -215,17 +215,17 @@
                         <li><a asp-page="/Achievements">Achievements</a></li>
                         <li><a asp-page="/Events">Events</a></li>
                         <li><a asp-page="/Gallery">Gallery</a></li>
-          
                         <li><a asp-page="/Sponsors">Sponsors</a></li>
                         <li><a asp-page="/ContactUs">Contact Us</a></li>
                         <li><a asp-page="/SignIn">Sign In</a></li>
                     }
                     else
                     {
+                        <li><a asp-page="/Tasks">Tasks</a></li>
                         <li class="dropdown">
-                            <a asp-page="/Index"><span>Explore</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
+                            <a asp-page="/Index" asp-route-welcome="true"><span>Explore</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
                             <ul>
-                                <li><a asp-page="/Index">Welcome</a></li>
+                                <li><a asp-page="/Index" asp-route-welcome="true">Welcome</a></li>
                                 <li><a asp-page="/TeamMembers">Team Members</a></li>
                                 <li><a asp-page="/TeamHistory">Team History</a></li>
                                 <li><a asp-page="/Achievements">Achievements</a></li>
@@ -235,7 +235,6 @@
                                 <li><a asp-page="/ContactUs">Contact Us</a></li>
                             </ul>
                         </li>
-                        <li><a asp-page="/Tasks">Tasks</a></li>
                         <li><a asp-page="/Subteams">Subteams</a></li>
                         <li><a asp-page="/Timelines">Timelines</a></li>
                         <li><a asp-page="/DiscussionPages">Discussions</a></li>
@@ -246,29 +245,16 @@
                             <li><a asp-page="/SubteamLeadMembers">Manage Members</a></li>
                             <li><a asp-page="/SubteamLeadProjects">Manage Projects</a></li>
                         }
-                       
-                        
                         @if (role == "Subteam Lead")
                         {
                             <li><a asp-page="/SubmissionFeedback">Feedback</a></li>
                         }
-                        
-                        
-                        
-                        
-                        
                         @if (isAdmin)
-
                         {
                             <li><a asp-page="/SubteamPeople">Subteam People</a></li>
                             <li><a asp-page="/ManageUsers">Users</a></li>
                             <li><a asp-page="/ManageMilestones">Milestones</a></li>
                             <li><a asp-page="/ManageVisibility">Visibility</a></li>
-
-
-
-
-
                         }
                         <li><a asp-page="/SignOut">Sign Out (@role)</a></li>
                     }
