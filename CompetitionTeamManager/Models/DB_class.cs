@@ -573,7 +573,7 @@ namespace CompetitionTeamManager.Models
 
         // DUAA: Retrieves subteam information for the Member Subteams page.
         // DUAA: STRING_AGG combines the names of the leads assigned to each subteam.
-        public DataTable GetSubteamsForMemberView()
+               public DataTable GetSubteamsForMemberView()
         {
             DataTable DT = new DataTable();
 
@@ -588,6 +588,7 @@ namespace CompetitionTeamManager.Models
                         JOIN [User] U
                             ON U.UserID = L.Member_ID
                         WHERE L.Subteam_ID = S.Subteam_ID
+                          AND U.IsActive = 1
                     ) AS LeadNames
                 FROM [SUBTEAM] S
                 ORDER BY S.Subteam_Name;";
@@ -613,6 +614,7 @@ namespace CompetitionTeamManager.Models
 
             return DT;
         }
+
 
         // Get Subteam Details
 
@@ -1494,6 +1496,12 @@ namespace CompetitionTeamManager.Models
             return added;
         }
 
+public bool RemoveMemberFromSubteam(int subteamID, int memberID)
+{
+    bool removed = false;
+    string query = @"
+        DELETE FROM [LEADS_SUBTEAM]
+        WHERE Subteam_ID = @Subteam_ID AND Member_ID = @Member_ID;
 
         // Remove Member from Subteam (Query 3.4)
         public bool RemoveMemberFromSubteam(int subteamID, int memberID)
@@ -1532,8 +1540,8 @@ namespace CompetitionTeamManager.Models
                     _conn.Close();
             }
 
-            return removed;
-        }
+    return removed;
+}
 
 
         // ****Discussion Pages/ Discussion Page Commands****
@@ -3123,7 +3131,7 @@ namespace CompetitionTeamManager.Models
                     U.Email
                 FROM [SUBTEAM] S
                 LEFT JOIN [LEADS_SUBTEAM] L ON S.Subteam_ID = L.Subteam_ID
-                LEFT JOIN [User] U          ON L.Member_ID  = U.UserID
+                LEFT JOIN [User] U          ON L.Member_ID  = U.UserID AND U.IsActive = 1
                 ORDER BY S.Subteam_Name ASC;";
 
             try
@@ -3145,7 +3153,6 @@ namespace CompetitionTeamManager.Models
 
             return dt;
         }
-
         public void Subteam_RemoveLead(int subteamId, int memberId)
         {
             string query = @"
@@ -3187,6 +3194,7 @@ namespace CompetitionTeamManager.Models
                 JOIN [User] U          ON L.Member_ID = U.UserID
                 LEFT JOIN [MEMBER] M   ON U.UserID    = M.UserID
                 WHERE L.Subteam_ID = @SubteamID
+                  AND U.IsActive = 1
                 ORDER BY U.First_Name ASC, U.Last_Name ASC;";
 
             try
@@ -3210,48 +3218,54 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
-        public bool Subteam_AssignOrEditLead(int subteamId, int memberId)
-        {
-            bool saved = false;
-            string query = @"
-                IF EXISTS (SELECT 1 FROM [MEMBER] WHERE UserID = @MemberID)
-                   AND EXISTS (SELECT 1 FROM [SUBTEAM] WHERE Subteam_ID = @SubteamID)
-                BEGIN
-                    IF NOT EXISTS (
-                        SELECT 1 FROM [LEADS_SUBTEAM]
-                        WHERE Subteam_ID = @SubteamID AND Member_ID = @MemberID
-                    )
-                    BEGIN
-                        INSERT INTO [LEADS_SUBTEAM] (Subteam_ID, Member_ID)
-                        VALUES (@SubteamID, @MemberID);
-                    END
-                    SELECT 1;
-                END
-                ELSE
-                BEGIN
-                    SELECT 0;
-                END;";
 
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@SubteamID", subteamId);
-                cmd.Parameters.AddWithValue("@MemberID", memberId);
-                saved = Convert.ToInt32(cmd.ExecuteScalar()) == 1;
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (Subteam_AssignOrEditLead): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
+       public bool Subteam_AssignOrEditLead(int subteamId, int memberId)
+{
+    bool saved = false;
+    string query = @"
+        SET NOCOUNT ON;
+        IF EXISTS (SELECT 1 FROM [MEMBER] M
+                   JOIN [User] U ON U.UserID = M.UserID
+                   WHERE M.UserID = @MemberID AND U.IsActive = 1)
+           AND EXISTS (SELECT 1 FROM [SUBTEAM] WHERE Subteam_ID = @SubteamID)
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM [BELONGS_TO]
+                           WHERE Subteam_ID = @SubteamID AND Member_ID = @MemberID)
+                INSERT INTO [BELONGS_TO] (Subteam_ID, Member_ID)
+                VALUES (@SubteamID, @MemberID);
 
-            return saved;
-        }
+            DELETE FROM [LEADS_SUBTEAM] WHERE Subteam_ID = @SubteamID;
+
+            INSERT INTO [LEADS_SUBTEAM] (Subteam_ID, Member_ID)
+            VALUES (@SubteamID, @MemberID);
+
+            SELECT 1;
+        END
+        ELSE
+            SELECT 0;";
+
+    try
+    {
+        _conn.Open();
+        using SqlTransaction transaction = _conn.BeginTransaction(IsolationLevel.Serializable);
+        using SqlCommand cmd = new SqlCommand(query, _conn, transaction);
+        cmd.Parameters.AddWithValue("@SubteamID", subteamId);
+        cmd.Parameters.AddWithValue("@MemberID", memberId);
+        saved = Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+        transaction.Commit();
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error in Subteam_AssignOrEditLead: " + ex.Message);
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open)
+            _conn.Close();
+    }
+
+    return saved;
+}
        // uppp
        private void SyncTaskAssignees(SqlTransaction tx, int taskId, List<int> memberIds)
       {
