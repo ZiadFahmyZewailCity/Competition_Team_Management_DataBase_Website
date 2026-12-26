@@ -85,31 +85,36 @@ VALUES
     (20, 'Agricultural Agri-Drone Team', 'Deploy multispectral crop-monitoring and precision spray UAVs.', 'Support sustainable smart agriculture in Egypt.', 'AgriTech Lab 220, Zewail City, Giza', 'agridrone@windteam.edu', '01012345697');
 
  -- 1.3 [PROJECT] (20 tuples; Projects 3, 11, 18 are hidden from Guests to test visibility filters) 
+
+
 INSERT INTO [PROJECT] (
     Project_ID, Project_Name, Project_Status,
-    P_Start_Date_Day, P_Start_Date_Month, P_Start_Date_Year, Project_IsVisible
+    P_Start_Date_Day, P_Start_Date_Month, P_Start_Date_Year,
+    P_End_Date_Day, P_End_Date_Month, P_End_Date_Year,
+    Project_IsVisible
 )
 VALUES
-    (1, 'Wind Turbine Braking System', 'In Progress', 10, 1, 2026, 1),
-    (2, 'Telemetry & Pitch Control Unit', 'In Progress', 15, 2, 2026, 1),
-    (3, '2027 Confidential Blade Concept', 'Planning', 1, 9, 2026, 0),
-    (4, 'Variable Pitch Hub Mechanism', 'In Progress', 20, 1, 2026, 1),
-    (5, 'Carbon Fiber Composite Blade Layup', 'Completed', 5, 11, 2025, 1),
-    (6, 'Permanent Magnet Generator Winding', 'In Progress', 12, 2, 2026, 1),
-    (7, 'MPPT Rectifier & Load Bank Controller', 'In Progress', 18, 2, 2026, 1),
-    (8, 'Nacelle Structural Finite Element Frame', 'Completed', 10, 12, 2025, 1),
-    (9, 'Active Yaw Alignment Drive', 'Planning', 1, 3, 2026, 1),
-    (10, 'Ultrasonic Anemometer Mast Array', 'Completed', 14, 1, 2026, 1),
-    (11, 'Acoustic Noise Reduction Trailing Edge', 'Planning', 22, 3, 2026, 0),
-    (12, 'Emergency Overspeed Centrifugal Lock', 'In Progress', 8, 2, 2026, 1),
-    (13, 'LoRaWAN Long-Range Ground Telemetry', 'Completed', 19, 11, 2025, 1),
-    (14, 'Tower Vibration Damping Collar', 'In Progress', 25, 1, 2026, 1),
-    (15, 'Blade Root Tensile Test Rig', 'Completed', 3, 12, 2025, 1),
-    (16, 'Digital Twin Simulink Power Predictor', 'In Progress', 11, 2, 2026, 1),
-    (17, 'Weatherproof IP65 Nacelle Enclosure', 'In Progress', 17, 2, 2026, 1),
-    (18, 'High-Torque Eddy Current Brake Study', 'Planning', 5, 4, 2026, 0),
-    (19, 'Automated Wind Tunnel Pitot Traverse', 'Completed', 28, 10, 2025, 1),
-    (20, 'Battery Dump-Load Thermal Dissipation Unit', 'In Progress', 14, 2, 2026, 1);
+    (1, 'Wind Turbine Braking System', 'In Progress', 10, 1, 2026, 30, 6, 2026, 1),
+    (2, 'Telemetry & Pitch Control Unit', 'In Progress', 15, 2, 2026, 30, 8, 2026, 1),
+    (3, '2027 Confidential Blade Concept', 'Planning', 1, 9, 2026, 31, 12, 2026, 0),
+    (4, 'Variable Pitch Hub Mechanism', 'In Progress', 20, 1, 2026, 30, 7, 2026, 1),
+    (5, 'Carbon Fiber Composite Blade Layup', 'Completed', 5, 11, 2025, 20, 12, 2025, 1),
+    (6, 'Permanent Magnet Generator Winding', 'In Progress', 12, 2, 2026, 30, 6, 2026, 1),
+    (7, 'MPPT Rectifier & Load Bank Controller', 'In Progress', 18, 2, 2026, 30, 7, 2026, 1),
+    (8, 'Nacelle Structural Finite Element Frame', 'Completed', 10, 12, 2025, 25, 12, 2025, 1),
+    (9, 'Active Yaw Alignment Drive', 'Planning', 1, 3, 2026, 30, 9, 2026, 1),
+    (10, 'Ultrasonic Anemometer Mast Array', 'Completed', 14, 1, 2026, 28, 2, 2026, 1),
+    (11, 'Acoustic Noise Reduction Trailing Edge', 'Planning', 22, 3, 2026, 30, 10, 2026, 0),
+    (12, 'Emergency Overspeed Centrifugal Lock', 'In Progress', 8, 2, 2026, 30, 6, 2026, 1),
+    (13, 'LoRaWAN Long-Range Ground Telemetry', 'Completed', 19, 11, 2025, 15, 12, 2025, 1),
+    (14, 'Tower Vibration Damping Collar', 'In Progress', 25, 1, 2026, 30, 7, 2026, 1),
+    (15, 'Blade Root Tensile Test Rig', 'Completed', 3, 12, 2025, 20, 12, 2025, 1),
+    (16, 'Digital Twin Simulink Power Predictor', 'In Progress', 11, 2, 2026, 30, 8, 2026, 1),
+    (17, 'Weatherproof IP65 Nacelle Enclosure', 'In Progress', 17, 2, 2026, 30, 6, 2026, 1),
+    (18, 'High-Torque Eddy Current Brake Study', 'Planning', 5, 4, 2026, 31, 12, 2026, 0),
+    (19, 'Automated Wind Tunnel Pitot Traverse', 'Completed', 28, 10, 2025, 15, 12, 2025, 1),
+    (20, 'Battery Dump-Load Thermal Dissipation Unit', 'In Progress', 14, 2, 2026, 30, 7, 2026, 1);
+
 
 
  -- ============================================================
