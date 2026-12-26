@@ -162,7 +162,7 @@ namespace CompetitionTeamManager.Pages
             }
            
             //Edit is null
-            DB.sqlCommand_updateMessage(EditMessageId, EditedContent.Trim());
+            DB.sqlCommand_updateMessage(EditMessageId, EditedContent.Trim(), currentUserId, Role == "Admin");
             return RedirectToPage(new { id });
 
 
@@ -206,12 +206,12 @@ namespace CompetitionTeamManager.Pages
             int authorId = Convert.ToInt32(targetMsg["User_ID"]);
             if (Role != "Admin" && (currentUserId <= 0 || authorId != currentUserId))
             {
-                TempData["ErrorMessage"] = "You can only edit your own messages.";
+                TempData["ErrorMessage"] = "You can only delete your own messages.";
                 return RedirectToPage(new { id });
             }
            
-            //Edit is null
-            DB.sqlCommand_deleteMessage(msgId);
+            //Delete message with SQL-level ownership enforcement
+            DB.sqlCommand_deleteMessage(msgId, currentUserId, Role == "Admin");
             return RedirectToPage(new { id });
         }
 
