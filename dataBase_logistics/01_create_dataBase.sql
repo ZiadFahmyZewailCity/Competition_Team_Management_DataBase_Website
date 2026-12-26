@@ -26,6 +26,14 @@ Join_year INT,
 PRIMARY KEY (UserID)
 );
 
+/* User phone numbers */
+CREATE TABLE [USER_PHONE] (
+    UserID INT NOT NULL,
+    Phone VARCHAR(30) NOT NULL,
+    PRIMARY KEY (UserID, Phone),
+    FOREIGN KEY (UserID) REFERENCES [User](UserID)
+);
+
 
 
 /* Admin Table */
@@ -88,6 +96,24 @@ CREATE TABLE PROJECT (
     Project_IsVisible  BIT DEFAULT 1
 );
 
+/* Timeline table */
+CREATE TABLE [TIMELINE]
+(
+    timeLine_ID INT,
+    title VARCHAR(500) NOT NULL,
+    DESCRIPTION_ VARCHAR(MAX),
+    isVisible BIT NOT NULL DEFAULT 1,
+    member_ID INT,
+    Admin_ID INT,
+
+    PRIMARY KEY (timeLine_ID),
+    FOREIGN KEY (Member_ID) REFERENCES [MEMBER](UserID),
+    FOREIGN KEY (Admin_ID)  REFERENCES [ADMIN](UserID)
+
+);
+
+
+
 /* Task table */
 CREATE TABLE TASK (
     Task_ID            INT PRIMARY KEY,
@@ -114,6 +140,7 @@ CREATE TABLE TASK (
 
 /* Document table */
 CREATE TABLE DOCUMENT (
+IsVisible BIT NOT NULL DEFAULT 1,
     Document_ID         INT PRIMARY KEY,
     Document_Filename   VARCHAR(255) NOT NULL,
     Document_FilePath   VARCHAR(500),
@@ -128,6 +155,7 @@ CREATE TABLE DOCUMENT (
 
 /* Event table */
 CREATE TABLE EVENT (
+IsVisible BIT NOT NULL DEFAULT 1,
     Event_ID          INT PRIMARY KEY,
     Event_Title       VARCHAR(150) NOT NULL,
     Event_Description TEXT,
@@ -140,21 +168,7 @@ CREATE TABLE EVENT (
     FOREIGN KEY (Admin_ID)  REFERENCES ADMIN(UserID)
 );
 
-/* Timeline table */
-CREATE TABLE [TIMELINE]
-(
-    timeLine_ID INT,
-    title VARCHAR(500) NOT NULL,
-    DESCRIPTION_ VARCHAR(MAX),
-    isVisible BIT NOT NULL DEFAULT 1,
-    member_ID INT,
-    Admin_ID INT,
 
-    PRIMARY KEY (timeLine_ID),
-    FOREIGN KEY (Member_ID) REFERENCES [MEMBER](UserID),
-    FOREIGN KEY (Admin_ID)  REFERENCES [ADMIN](UserID)
-
-);
 
 /* Milestone table */
 CREATE TABLE [MILESTONE]

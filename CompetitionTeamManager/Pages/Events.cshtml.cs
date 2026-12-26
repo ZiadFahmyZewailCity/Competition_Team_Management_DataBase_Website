@@ -19,7 +19,8 @@ namespace CompetitionTeamManager.Pages
 
         public void OnGet()
         {
-            AllEvents = DB.GetEvents();
+            string role = HttpContext.Session.GetString("UserRole") ?? "Guest";
+            AllEvents = DB.GetEvents(role == "Guest");
 
             // Monday of the current week
             DateTime today = DateTime.Today;

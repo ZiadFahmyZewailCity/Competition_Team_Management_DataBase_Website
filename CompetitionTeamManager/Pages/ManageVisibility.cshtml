@@ -1,0 +1,31 @@
+﻿@page
+@model CompetitionTeamManager.Pages.ManageVisibilityModel
+@using System.Data
+@{
+    ViewData["Title"] = "Guest Visibility";
+}
+
+<div class="container py-5">
+    <h1>Guest Visibility</h1>
+
+    <table class="table table-striped">
+        <tr><th>Type</th><th>Name</th><th>Visible to guests</th><th></th></tr>
+        @foreach (DataRow row in Model.Items.Rows)
+        {
+            bool visible = row["IsVisible"] != DBNull.Value && (bool)row["IsVisible"];
+            <tr>
+                <td>@row["ItemType"]</td>
+                <td>@row["ItemName"]</td>
+                <td>@(visible ? "Yes" : "No")</td>
+                <td>
+                    <form method="post">
+                        <input type="hidden" name="itemType" value="@row["ItemType"]" />
+                        <input type="hidden" name="itemId" value="@row["ItemID"]" />
+                        <input type="hidden" name="isVisible" value="@(visible ? "false" : "true")" />
+                        <button type="submit" class="btn btn-sm btn-outline-primary">@(visible ? "Hide" : "Show")</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </table>
+</div>

@@ -18,7 +18,7 @@ namespace CompetitionTeamManager.Pages
 
         public void OnGet()
         {
-            TeamInfo = DB.GetTeamContactInfo();
+            TeamInfo = DB.Welcome_GetTeamInfo();
         }
     }
 }

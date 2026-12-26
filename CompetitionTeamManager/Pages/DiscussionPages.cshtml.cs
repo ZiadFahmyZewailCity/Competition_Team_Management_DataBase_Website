@@ -60,7 +60,7 @@ namespace CompetitionTeamManager.Pages
             }
 
             DiscussionPages = DB.sqlCommand_getDiscussionPages();
-            Subteams = DB.sqlCommand_getAllSubteams();
+            Subteams = DB.GetAllSubteams();
 
             return Page();
         }
