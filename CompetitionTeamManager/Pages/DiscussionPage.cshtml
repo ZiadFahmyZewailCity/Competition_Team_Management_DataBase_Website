@@ -21,7 +21,7 @@
         padding: 45px 0;
     }
     .hero-eurus a {
-        color: #fff;
+        color: #212529;
     }
 
     /* Chat Window */
@@ -68,7 +68,7 @@
     }
     .eurus-msg-row.mine .eurus-msg-bubble {
         background-color: #2bb3c0;
-        color: #ffffff;
+        color: #212529;
         border-bottom-right-radius: 0.25rem;
     }
     .eurus-msg-row.theirs .eurus-msg-bubble {
@@ -88,7 +88,7 @@
         height: 38px;
         border-radius: 50%;
         background-color: #e4f7f9;
-        color: #1b8f9b;
+        color: #0a6f8c;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -100,7 +100,7 @@
 <!-- EURUS Top Banner -->
 <section class="hero-eurus">
     <div class="container">
-        <a asp-page="/DiscussionPages" class="text-decoration-none d-inline-flex align-items-center gap-1 small opacity-75 mb-2">
+        <a asp-page="/DiscussionPages" class="text-decoration-none d-inline-flex align-items-center gap-1 small mb-2">
             <i class="bi bi-arrow-left"></i> Back to Discussion Pages
         </a>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -108,11 +108,11 @@
                 <h1 class="fw-bold mb-1">@pageTitle</h1>
                 @if (!string.IsNullOrWhiteSpace(pageTopic))
                 {
-                    <p class="mb-0 opacity-75">@pageTopic</p>
+                    <p class="mb-0">@pageTopic</p>
                 }
             </div>
             <span class="badge bg-white text-dark px-3 py-2">
-                <i class="bi bi-diagram-3 me-1" style="color: #2bb3c0;"></i>@pageSubteams
+                <i class="bi bi-diagram-3 me-1" style="color: #0a6f8c;"></i>@pageSubteams
             </span>
         </div>
     </div>
@@ -137,7 +137,7 @@
                         @if (Model.Messages.Rows.Count == 0)
                         {
                             <div class="h-100 d-flex flex-column align-items-center justify-content-center text-muted">
-                                <i class="bi bi-chat-left-text fs-2 mb-2" style="color: #2bb3c0;"></i>
+                                <i class="bi bi-chat-left-text fs-2 mb-2" style="color: #0a6f8c;"></i>
                                 <p class="mb-0 small">No messages yet. Start the conversation below!</p>
                             </div>
                         }
@@ -234,7 +234,7 @@ if (msg["post_date"] != DBNull.Value)
             <div class="col-lg-4">
                 <div class="card card-eurus shadow-sm p-4">
                     <h5 class="fw-bold mb-3" style="color: #24343b;">
-                        <i class="bi bi-people-fill me-2" style="color: #2bb3c0;"></i>Group Chat Members
+                        <i class="bi bi-people-fill me-2" style="color: #0a6f8c;"></i>Group Chat Members
                     </h5>
 
                     @if (Model.GroupMembers.Rows.Count == 0)
@@ -259,7 +259,7 @@ if (msg["post_date"] != DBNull.Value)
                                     </div>
                                     @if (memberRole == "Subteam Lead")
                                     {
-                                        <span class="badge text-white" style="background-color: #2bb3c0; font-size: 0.68rem;">Lead</span>
+                                        <span class="badge text-dark" style="background-color: #2bb3c0; font-size: 0.68rem;">Lead</span>
                                     }
                                 </div>
                             }
@@ -276,9 +276,9 @@ if (msg["post_date"] != DBNull.Value)
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
             <form method="post" asp-page-handler="EditMessage">
-                <div class="modal-header text-white" style="background-color: #2bb3c0;">
-                    <h5 class="modal-title fw-semibold text-white">Edit Message</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="modal-header" style="background-color: #2bb3c0; color: #212529;">
+                    <h5 class="modal-title fw-semibold text-dark">Edit Message</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
                     <input type="hidden" name="id" value="@Model.PageId" />
