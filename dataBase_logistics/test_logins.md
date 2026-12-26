@@ -46,3 +46,8 @@ Dummy accounts for testing and the demo. The database stores only their hashes. 
 | khaled_ops | passMem40 |
 | menna_pr | passMem41 |
 | hazem_comp | passMem42 |
+| mada_eurus | passMem43 |
+| mohammed_eurus | passMem44 |
+| ibrahem_eurus | passMem45 |
+| sir_beltagy | passAdmin46 |
+| new_member | passMem47 |
