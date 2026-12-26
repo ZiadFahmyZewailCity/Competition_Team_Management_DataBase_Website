@@ -92,9 +92,6 @@ namespace CompetitionTeamManager.Pages
 
         public IActionResult OnGet()
         {
-            // TEMPORARY BYPASS — remove before final merge
-            HttpContext.Session.SetInt32("UserID", 2);
-            HttpContext.Session.SetString("UserRole", "Subteam Lead");
 
             if (SubteamId <= 0)
             {
