@@ -1,64 +1,196 @@
-﻿@page
+@page
+@using System.Data
 @model CompetitionTeamManager.Pages.EventsModel
 @{
     ViewData["Title"] = "Events";
-    string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
+    DateTime rangeStart = Model.WeekStart;
+    DateTime rangeEnd = Model.WeekStart.AddDays(Model.WeeksToShow * 7 - 1);
+    string prevWeekStr = Model.WeekStart.AddDays(-7 * Model.WeeksToShow).ToString("yyyy-MM-dd");
+    string nextWeekStr = Model.WeekStart.AddDays(7 * Model.WeeksToShow).ToString("yyyy-MM-dd");
+    int todayDiff = ((int)DateTime.Today.DayOfWeek + 6) % 7;
+    string todayWeekStr = DateTime.Today.AddDays(-todayDiff).ToString("yyyy-MM-dd");
+    string currentWeekStr = Model.WeekStart.ToString("yyyy-MM-dd");
 }
+
+<style>
+    .events-week-block {
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        overflow: hidden;
+        margin-bottom: 1.25rem;
+    }
+    .events-week-banner {
+        background-color: #2bb3c0;
+        color: #212529;
+        padding: 0.55rem 0.9rem;
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .eurus-schedule-table {
+        table-layout: fixed;
+        margin-bottom: 0;
+    }
+    .eurus-schedule-table thead th {
+        background-color: #f0fafb !important;
+        color: #212529 !important;
+        font-weight: 700;
+        text-align: center;
+        border-bottom: 2px solid #2bb3c0 !important;
+        border-right: 1px solid #e5eff0;
+        padding: 0.55rem 0.25rem;
+        font-size: 0.8rem;
+    }
+    .eurus-schedule-table thead th.today-col {
+        background-color: #d9f3f6 !important;
+        color: #0b4f57 !important;
+    }
+    .eurus-schedule-table td {
+        height: 120px;
+        vertical-align: top;
+        border-right: 1px solid #eef4f5;
+        border-bottom: 1px solid #eef4f5;
+        padding: 0.4rem;
+        font-size: 0.78rem;
+    }
+    .eurus-schedule-table td.today-cell {
+        background-color: #f3fcfd;
+    }
+    .events-pill {
+        background-color: #e4f7f9;
+        border-left: 3px solid #0a6f8c;
+        color: #212529;
+        border-radius: 0.35rem;
+        padding: 0.28rem 0.45rem;
+        font-weight: 600;
+        font-size: 0.74rem;
+        line-height: 1.25;
+        margin-bottom: 0.35rem;
+        word-wrap: break-word;
+    }
+</style>
 
 <section class="section">
     <div class="container">
         <h2 class="mb-4">Events</h2>
 
         <div class="row g-4">
-            <!-- LEFT: this week's timeline -->
+            <!-- LEFT: multi-week events timeline -->
             <div class="col-lg-8">
-                <h5 class="mb-3">Timeline (week of @Model.WeekStart.ToString("d MMM yyyy"))</h5>
-                <div class="table-responsive shadow-sm rounded">
-                    <table class="table table-bordered mb-0" style="table-layout: fixed;">
-                        <thead class="table-light">
-                            <tr>
-                                @for (int i = 0; i < 7; i++)
-                                {
-                                    <th class="text-center">
-                                        @dayNames[i]<br />
-                                        <small class="text-muted">@Model.WeekStart.AddDays(i).ToString("d/M")</small>
-                                    </th>
-                                }
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr style="height: 160px; vertical-align: top;">
-                                @for (int i = 0; i < 7; i++)
-                                {
-                                    var day = Model.WeekStart.AddDays(i);
-                                    <td>
-                                        @foreach (System.Data.DataRow e in Model.AllEvents.Rows)
-                                        {
-                                            if (e["Event_Date"] != DBNull.Value && ((DateTime)e["Event_Date"]).Date == day)                                            {
-                                                <div class="small p-1 mb-1 rounded text-dark"
-                                                     style="background-color:#2bb3c0;">@e["Event_Title"]</div>
-                                            }
-                                        }
-                                    </td>
-                                }
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-calendar3 me-2" style="color: #0a6f8c;"></i>Events Timeline
+                        </h5>
+                        <div class="small text-muted">
+                            Showing @rangeStart.ToString("ddd dd MMM yyyy") &ndash; @rangeEnd.ToString("ddd dd MMM yyyy")
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Navigate weeks">
+                            <a class="btn btn-outline-secondary"
+                               asp-page="/Events"
+                               asp-route-weekStart="@prevWeekStr"
+                               asp-route-weeks="@Model.WeeksToShow">
+                                <i class="bi bi-chevron-left"></i> Prev
+                            </a>
+                            <a class="btn btn-outline-secondary"
+                               asp-page="/Events"
+                               asp-route-weekStart="@todayWeekStr"
+                               asp-route-weeks="@Model.WeeksToShow">
+                                Today
+                            </a>
+                            <a class="btn btn-outline-secondary"
+                               asp-page="/Events"
+                               asp-route-weekStart="@nextWeekStr"
+                               asp-route-weeks="@Model.WeeksToShow">
+                                Next <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </div>
+
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Weeks to display">
+                            @foreach (int wCount in new[] { 1, 2, 4 })
+                            {
+                                bool active = Model.WeeksToShow == wCount;
+                                <a class="btn @(active ? "btn-dark" : "btn-outline-secondary")"
+                                   asp-page="/Events"
+                                   asp-route-weekStart="@currentWeekStr"
+                                   asp-route-weeks="@wCount">
+                                    @(wCount)w
+                                </a>
+                            }
+                        </div>
+                    </div>
                 </div>
+
+                @for (int w = 0; w < Model.WeeksToShow; w++)
+                {
+                    DateTime thisWeekStart = Model.WeekStart.AddDays(w * 7);
+                    DateTime thisWeekEnd = thisWeekStart.AddDays(6);
+
+                    <div class="events-week-block shadow-sm">
+                        <div class="events-week-banner">
+                            <span>Week of @thisWeekStart.ToString("ddd dd MMM") &ndash; @thisWeekEnd.ToString("ddd dd MMM yyyy")</span>
+                            <span class="small fw-semibold">Week @(w + 1) of @Model.WeeksToShow</span>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered eurus-schedule-table mb-0">
+                                <thead>
+                                    <tr>
+                                        @for (int d = 0; d < 7; d++)
+                                        {
+                                            DateTime cellDate = thisWeekStart.AddDays(d);
+                                            bool isToday = (cellDate.Date == DateTime.Today);
+                                            <th class="@(isToday ? "today-col" : "")">
+                                                <div>@cellDate.ToString("ddd")</div>
+                                                <div class="small fw-normal">@cellDate.ToString("dd/MM")</div>
+                                            </th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        @for (int d = 0; d < 7; d++)
+                                        {
+                                            DateTime cellDate = thisWeekStart.AddDays(d).Date;
+                                            bool isToday = (cellDate == DateTime.Today);
+                                            <td class="@(isToday ? "today-cell" : "")">
+                                                @if (Model.EventsByDate.TryGetValue(cellDate, out var dayEvents))
+                                                {
+                                                    @foreach (DataRow e in dayEvents)
+                                                    {
+                                                        <div class="events-pill" title="@Convert.ToString(e["Event_Description"])">
+                                                            @e["Event_Title"]
+                                                        </div>
+                                                    }
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                }
             </div>
 
             <!-- RIGHT: upcoming events -->
-           <div class="col-lg-4 scroll-window">
+            <div class="col-lg-4 scroll-window">
                 <h5 class="mb-3">Upcoming Events</h5>
                 @if (Model.Upcoming.Count > 0)
                 {
-                    foreach (System.Data.DataRow e in Model.Upcoming)
+                    foreach (DataRow e in Model.Upcoming)
                     {
                         <div class="card shadow-sm border-0 mb-3">
                             <div class="card-body">
                                 <h6 class="card-title mb-1">@e["Event_Title"]</h6>
                                 <small class="text-muted d-block mb-2">
-                                                                      @(e["Event_Date"] != DBNull.Value ? ((DateTime)e["Event_Date"]).ToString("dddd, d MMM yyyy") : "Date TBD")
+                                    @(e["Event_Date"] != DBNull.Value ? ((DateTime)e["Event_Date"]).ToString("dddd, d MMM yyyy") : "Date TBD")
                                 </small>
                                 <p class="card-text small mb-0">@e["Event_Description"]</p>
                             </div>
