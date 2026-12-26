@@ -10,7 +10,7 @@
 
         @if (Model.Photos.Rows.Count > 0)
         {
-            <div class="row g-4">
+            <div class="row g-4 scroll-window">
                 @foreach (System.Data.DataRow p in Model.Photos.Rows)
                 {
                     string filePath = "";

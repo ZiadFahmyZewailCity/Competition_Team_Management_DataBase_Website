@@ -93,7 +93,7 @@
             }
             else
             {
-                <div class="d-flex flex-column gap-3">
+              <div class="d-flex flex-column gap-3 scroll-window">
                     @foreach (DataRow row in Model.DiscussionPages.Rows)
                     {
                         int pageId = Convert.ToInt32(row["page_ID"]);

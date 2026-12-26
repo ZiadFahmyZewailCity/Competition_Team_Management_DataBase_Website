@@ -243,7 +243,7 @@ if (msg["post_date"] != DBNull.Value)
                     }
                     else
                     {
-                        <div class="d-flex flex-column gap-3">
+                        <div class="d-flex flex-column gap-3 scroll-window">
                             @foreach (DataRow member in Model.GroupMembers.Rows)
                             {
                                 string fullName = Convert.ToString(member["FullName"]) ?? "Member";
