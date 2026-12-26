@@ -988,17 +988,14 @@ FROM [EVENT]
 WHERE (@PublicOnly = 0 OR IsVisible = 1)
 ORDER BY Event_Date_Year ASC, Event_Date_Month ASC, Event_Date_Day ASC;
 
-
 /*
-// SQL Retrieval Query
-// Returns milestones within a date range (including milestones with no target date) for the Team History page
+// Returns completed milestones within a date range (undated ones last) for the Team History page
 */
 SELECT mileStone_ID, title, status_, target_date, DESCRIPTION_
 FROM [MILESTONE]
-WHERE target_date BETWEEN @StartDate AND @EndDate
-   OR target_date IS NULL
-ORDER BY target_date ASC;
-
+WHERE status_ = 'Completed'
+  AND (target_date BETWEEN @StartDate AND @EndDate OR target_date IS NULL)
+ORDER BY CASE WHEN target_date IS NULL THEN 1 ELSE 0 END, target_date ASC;
 /*
 // SQL Retrieval Query
 // Returns publicly visible achievements within a date range ordered newest first
