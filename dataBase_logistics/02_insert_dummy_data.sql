@@ -354,37 +354,35 @@ VALUES
     (23, 'Ground_Station_UI_Mockup.png', '/gallery/ground_ui_preview.png', 'Gallery', 'png', 1, 12, 2026, 39),
     (24, 'Dump_Load_Thermal_Curves.pdf', '/submissions/dumpload_thermal.pdf', 'Submission', 'pdf', 2, 12, 2026, 37),
     (25, 'Full_Turbine_Assembly_Render.jpg', '/gallery/turbine_render_06.jpg', 'Gallery', 'jpg', 3, 12, 2026, 4);
-
- -- 3.8 [TASK] (20 tuples) 
+-- 3.8 [TASK] (20 tuples) 
 INSERT INTO [TASK] (
     Task_ID, Task_Title, Task_Description, Task_Deliverables,
     Task_Status, Task_Priority,
     T_Start_Date_Day, T_Start_Date_Month, T_Start_Date_Year,
-    T_Due_Date_Day, T_Due_Date_Month,
-    Project_ID, Subteam_ID, Lead_Member_ID
+    T_Due_Date_Day, T_Due_Date_Month, T_Due_Date_Year,
+    Project_ID, Subteam_ID, Lead_Member_ID, Timeline_ID
 )
 VALUES
-    (1, 'Model Braking System', 'Create a mathematical and CAD model of the turbine brake.', 'CAD assembly + PDF calculations', 'In Progress', 'High', 1, 11, 2026, 30, 11, 1, 1, 2),
-    (2, 'Calibrate RPM Optical Sensor', 'Verify Hall-effect and optical RPM readings up to 1500 RPM.', 'Calibration CSV + test summary', 'Completed', 'Medium', 5, 10, 2026, 25, 10, 2, 1, 2),
-    (3, 'Machining Rotor Hub Flange', 'Prepare CNC G-code and tolerance drawings for hub flange.', 'STEP file + tolerance sheet', 'Pending', 'High', 12, 11, 2026, 8, 12, 1, 2, 4),
-    (4, 'Optimize NACA 4412 Blade Twist', 'Run QBlade BEMT sweep for 5 to 14 m/s wind speeds.', 'Polar tables + CAD loft', 'Completed', 'High', 2, 10, 2026, 28, 10, 5, 3, 5),
-    (5, 'Wind Stator Coils for PMSG', 'Wind 12 copper stator coils and test phase resistance.', 'Resistance log + continuity check', 'In Progress', 'High', 10, 11, 2026, 12, 12, 6, 4, 29),
-    (6, 'Run FEA on Nacelle Welded Joints', 'Apply 2.5x safety factor aerodynamic thrust loads in ANSYS.', 'Von Mises stress report', 'Completed', 'Medium', 15, 10, 2026, 10, 11, 8, 5, 36),
-    (7, 'Implement STM32 Watchdog Timer', 'Configure hardware watchdog and overspeed trip interrupt.', 'C firmware module + bench log', 'In Progress', 'High', 14, 11, 2026, 15, 12, 2, 6, 28),
-    (8, 'Build WebSocket Telemetry Logger', 'Stream real-time voltage, current, and RPM to CSV.', 'Python/C# logger + sample CSV', 'Completed', 'Medium', 1, 10, 2026, 20, 10, 13, 7, 32),
-    (9, 'Calculate Guy-Wire Anchor Loads', 'Determine turnbuckle tension for 20 m/s gust survival.', 'Structural calculation sheet', 'In Progress', 'High', 18, 11, 2026, 18, 12, 14, 8, 36),
-    (10, 'Calibrate Pitot-Static Tube Array', 'Zero differential pressure transducers in tunnel.', 'Calibration curve spreadsheet', 'Completed', 'Low', 8, 10, 2026, 22, 10, 19, 9, 30),
-    (11, 'Draft Emergency Shutdown SOP', 'Write step-by-step hardware e-stop protocol for judges.', 'Signed FMEA & SOP PDF', 'In Progress', 'High', 20, 11, 2026, 14, 12, 12, 10, 3),
-    (12, 'Order Aerospace Bearings & Seals', 'Finalize supplier quotes and delivery schedule.', 'Purchase order + invoice tracker', 'Completed', 'Medium', 3, 11, 2026, 19, 11, 4, 11, 40),
-    (13, 'Design Sponsor Brochure Layout', 'Prepare 2026 technical spec sheet for industry sponsors.', 'Print-ready PDF brochure', 'Completed', 'Low', 6, 11, 2026, 24, 11, 16, 12, 41),
-    (14, 'Assemble Pitch Servo Linkage', 'Machine aluminum pushrods and test zero-backlash joints.', 'Assembled hub + travel video', 'In Progress', 'High', 15, 11, 2026, 20, 12, 4, 13, 28),
-    (15, 'Select Main Shaft Tapered Bearings', 'Verify axial and radial load ratings for 2000 RPM.', 'Bearing life calculation PDF', 'Completed', 'Medium', 12, 10, 2026, 2, 11, 14, 14, 26),
-    (16, 'Simulate 3D Rotor Wake in OpenFOAM', 'Run transient k-omega SST wake simulation at rated TSR.', 'Velocity contour plots + report', 'Pending', 'Medium', 22, 11, 2026, 28, 12, 3, 15, 35),
-    (17, 'Route 4-Layer MPPT Control PCB', 'Complete DRC check and generate Gerber files for fab.', 'Gerber zip + schematic PDF', 'In Progress', 'High', 16, 11, 2026, 16, 12, 7, 16, 34),
-    (18, 'Vacuum Bag Carbon Blade Set B', 'Infuse epoxy resin and cure at 60 C for 8 hours.', 'Cured blades + mass balance log', 'Pending', 'High', 25, 11, 2026, 22, 12, 5, 17, 27),
-    (19, 'Test Dump-Load Resistor Heatsink', 'Measure heatsink temperature at 1.5 kW continuous load.', 'Thermal camera images + log', 'In Progress', 'Medium', 19, 11, 2026, 21, 12, 20, 18, 37),
-    (20, 'Measure Blade Trailing-Edge Noise', 'Analyze FFT acoustic spectrum with serrated tape.', 'dBA vs frequency plot', 'Pending', 'Low', 26, 11, 2026, 30, 12, 11, 19, 35);
-
+    (1, 'Model Braking System', 'Create a mathematical and CAD model of the turbine brake.', 'CAD assembly + PDF calculations', 'In Progress', 'High', 1, 11, 2026, 30, 11, 2026, 1, 1, 2, 3),
+    (2, 'Calibrate RPM Optical Sensor', 'Verify Hall-effect and optical RPM readings up to 1500 RPM.', 'Calibration CSV + test summary', 'Completed', 'Medium', 5, 10, 2026, 25, 10, 2026, 2, 1, 2, 2),
+    (3, 'Machining Rotor Hub Flange', 'Prepare CNC G-code and tolerance drawings for hub flange.', 'STEP file + tolerance sheet', 'Pending', 'High', 12, 11, 2026, 8, 12, 2026, 1, 2, 4, 3),
+    (4, 'Optimize NACA 4412 Blade Twist', 'Run QBlade BEMT sweep for 5 to 14 m/s wind speeds.', 'Polar tables + CAD loft', 'Completed', 'High', 2, 10, 2026, 28, 10, 2026, 5, 3, 5, 4),
+    (5, 'Wind Stator Coils for PMSG', 'Wind 12 copper stator coils and test phase resistance.', 'Resistance log + continuity check', 'In Progress', 'High', 10, 11, 2026, 12, 12, 2026, 6, 4, 29, 5),
+    (6, 'Run FEA on Nacelle Welded Joints', 'Apply 2.5x safety factor aerodynamic thrust loads in ANSYS.', 'Von Mises stress report', 'Completed', 'Medium', 15, 10, 2026, 10, 11, 2026, 8, 5, 36, 11),
+    (7, 'Implement STM32 Watchdog Timer', 'Configure hardware watchdog and overspeed trip interrupt.', 'C firmware module + bench log', 'In Progress', 'High', 14, 11, 2026, 15, 12, 2026, 2, 6, 28, 2),
+    (8, 'Build WebSocket Telemetry Logger', 'Stream real-time voltage, current, and RPM to CSV.', 'Python/C# logger + sample CSV', 'Completed', 'Medium', 1, 10, 2026, 20, 10, 2026, 13, 7, 32, 10),
+    (9, 'Calculate Guy-Wire Anchor Loads', 'Determine turnbuckle tension for 20 m/s gust survival.', 'Structural calculation sheet', 'In Progress', 'High', 18, 11, 2026, 18, 12, 2026, 14, 8, 36, 14),
+    (10, 'Calibrate Pitot-Static Tube Array', 'Zero differential pressure transducers in tunnel.', 'Calibration curve spreadsheet', 'Completed', 'Low', 8, 10, 2026, 22, 10, 2026, 19, 9, 30, 7),
+    (11, 'Draft Emergency Shutdown SOP', 'Write step-by-step hardware e-stop protocol for judges.', 'Signed FMEA & SOP PDF', 'In Progress', 'High', 20, 11, 2026, 14, 12, 2026, 12, 10, 3, 9),
+    (12, 'Order Aerospace Bearings & Seals', 'Finalize supplier quotes and delivery schedule.', 'Purchase order + invoice tracker', 'Completed', 'Medium', 3, 11, 2026, 19, 11, 2026, 4, 11, 40, 15),
+    (13, 'Design Sponsor Brochure Layout', 'Prepare 2026 technical spec sheet for industry sponsors.', 'Print-ready PDF brochure', 'Completed', 'Low', 6, 11, 2026, 24, 11, 2026, 16, 12, 41, 6),
+    (14, 'Assemble Pitch Servo Linkage', 'Machine aluminum pushrods and test zero-backlash joints.', 'Assembled hub + travel video', 'In Progress', 'High', 15, 11, 2026, 20, 12, 2026, 4, 13, 28, 13),
+    (15, 'Select Main Shaft Tapered Bearings', 'Verify axial and radial load ratings for 2000 RPM.', 'Bearing life calculation PDF', 'Completed', 'Medium', 12, 10, 2026, 2, 11, 2026, 14, 14, 26, 14),
+    (16, 'Simulate 3D Rotor Wake in OpenFOAM', 'Run transient k-omega SST wake simulation at rated TSR.', 'Velocity contour plots + report', 'Pending', 'Medium', 22, 11, 2026, 28, 12, 2026, 3, 15, 35, 17),
+    (17, 'Route 4-Layer MPPT Control PCB', 'Complete DRC check and generate Gerber files for fab.', 'Gerber zip + schematic PDF', 'In Progress', 'High', 16, 11, 2026, 16, 12, 2026, 7, 16, 34, 5),
+    (18, 'Vacuum Bag Carbon Blade Set B', 'Infuse epoxy resin and cure at 60 C for 8 hours.', 'Cured blades + mass balance log', 'Pending', 'High', 25, 11, 2026, 22, 12, 2026, 5, 17, 27, 4),
+    (19, 'Test Dump-Load Resistor Heatsink', 'Measure heatsink temperature at 1.5 kW continuous load.', 'Thermal camera images + log', 'In Progress', 'Medium', 19, 11, 2026, 21, 12, 2026, 20, 18, 37, 18),
+    (20, 'Measure Blade Trailing-Edge Noise', 'Analyze FFT acoustic spectrum with serrated tape.', 'dBA vs frequency plot', 'Pending', 'Low', 26, 11, 2026, 30, 12, 2026, 11, 19, 35, 17);
 
      -- Fix: seed tasks had no due year 
 UPDATE [TASK] SET T_Due_Date_Year = 2026 WHERE T_Due_Date_Year IS NULL;

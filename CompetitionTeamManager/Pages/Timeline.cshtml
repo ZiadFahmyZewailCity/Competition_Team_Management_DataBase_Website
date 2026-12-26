@@ -244,9 +244,44 @@
                         }
                     }
 
-                    @if (Model.Milestones.Rows.Count == 0 && Model.Events.Rows.Count == 0)
+                    <!-- Linked Tasks -->
+                    @if (Model.Tasks.Rows.Count > 0)
                     {
-                        <p class="text-muted small mb-0">No upcoming events or milestones linked to this timeline yet.</p>
+                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #1b8f9b;">Task Deadlines</div>
+                        @foreach (DataRow t in Model.Tasks.Rows)
+                        {
+                            string tTitle = Convert.ToString(t["Task_Title"]) ?? "";
+                            string tStatus = Convert.ToString(t["Task_Status"]) ?? "";
+                            string tPriority = Convert.ToString(t["Task_Priority"]) ?? "";
+                            string tSubteam = Convert.ToString(t["Subteam_Name"]) ?? "";
+                            string day = t["T_Due_Date_Day"] == DBNull.Value ? "--" : t["T_Due_Date_Day"].ToString()!;
+                            string month = t["T_Due_Date_Month"] == DBNull.Value ? "--" : t["T_Due_Date_Month"].ToString()!;
+                            string year = t["T_Due_Date_Year"] == DBNull.Value ? "" : $"/{t["T_Due_Date_Year"]}";
+                            string tDueDate = (day == "--" && month == "--") ? "N/A" : $"{day}/{month}{year}";
+
+                            <div class="border-bottom pb-2 mb-3">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <span class="fw-semibold small" style="color: #24343b;">@tTitle</span>
+                                    <span class="badge bg-secondary" style="font-size: 0.7rem;">@tStatus</span>
+                                </div>
+                                <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-calendar-check me-1"></i>Due: @tDueDate
+                                    @if (!string.IsNullOrEmpty(tPriority))
+                                    {
+                                        <span class="ms-2 badge bg-light text-dark border" style="font-size: 0.65rem;">@tPriority</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrEmpty(tSubteam))
+                                {
+                                    <div class="text-secondary mt-1" style="font-size: 0.72rem;">@tSubteam</div>
+                                }
+                            </div>
+                        }
+                    }
+
+                    @if (Model.Milestones.Rows.Count == 0 && Model.Events.Rows.Count == 0 && Model.Tasks.Rows.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">No upcoming events, milestones, or task deadlines linked to this timeline yet.</p>
                     }
                 </div>
             </div>
