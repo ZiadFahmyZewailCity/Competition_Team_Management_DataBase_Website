@@ -12,7 +12,7 @@ namespace CompetitionTeamManager.Models
         public DB_class()
         {
             string connectionString =
-                "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+                "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
 
             _conn = new SqlConnection(connectionString);
         }
@@ -943,6 +943,7 @@ namespace CompetitionTeamManager.Models
         // Adds a new timeline
         // Uses Query 7.4 (Adjusted)
         */
+
         public void sqlCommand_addEventToTimeline(
             int timelineId,
             string title,
@@ -953,44 +954,68 @@ namespace CompetitionTeamManager.Models
             int? memberId,
             int? adminId)
         {
+            // DUAA: Added UPDLOCK and HOLDLOCK with a transaction to prevent duplicate Event_ID values during concurrent inserts.
             string query = @"
-                DECLARE @NextEventID INT = (SELECT ISNULL(MAX(Event_ID), 0) + 1 FROM [EVENT]);
+        -- Generate the next Event ID safely using locks
+        -- DUAA: Generate the next Event_ID safely using locks.
+        DECLARE @NextEventID INT;
 
-                INSERT INTO [EVENT] (
-                    Event_ID, Event_Title, Event_Description,
-                    Event_Date_Day, Event_Date_Month, Event_Date_Year,
-                    Member_ID, Admin_ID
-                )
-                VALUES (
-                    @NextEventID, @Title, @Description,
-                    @Day, @Month, @Year,
-                    @MemberID, @AdminID
-                );
+        SELECT @NextEventID = ISNULL(MAX(Event_ID), 0) + 1
+        FROM [EVENT] WITH (UPDLOCK, HOLDLOCK);
 
-                INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
-                VALUES (@TimelineID, @NextEventID);
-            ";
+        -- Insert the new event
+        INSERT INTO [EVENT] (
+            Event_ID, Event_Title, Event_Description,
+            Event_Date_Day, Event_Date_Month, Event_Date_Year,
+            Member_ID, Admin_ID
+        )
+        VALUES (
+            @NextEventID, @Title, @Description,
+            @Day, @Month, @Year,
+            @MemberID, @AdminID
+        );
+
+        -- Link the event to its timeline
+        INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
+        VALUES (@TimelineID, @NextEventID);
+    ";
 
             try
             {
                 // Open the connection
                 _conn.Open();
 
-                // Create the SQL command & attach it to your SQL connection
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+               
+                // DUAA: Added a transaction to keep the EVENT and TIMELINE_EVENT inserts atomic.
+                using SqlTransaction transaction = _conn.BeginTransaction();
 
-                // Attach all parameter values
-                sql_cmd.Parameters.AddWithValue("@TimelineID", timelineId);
-                sql_cmd.Parameters.AddWithValue("@Title", title);
-                sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                sql_cmd.Parameters.AddWithValue("@Day", day);
-                sql_cmd.Parameters.AddWithValue("@Month", month);
-                sql_cmd.Parameters.AddWithValue("@Year", year);
-                sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
-                sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
+                try
+                {
+                    // Create the SQL command & attach it to your SQL connection and transaction
+                    using SqlCommand sql_cmd = new SqlCommand(query, _conn, transaction);
 
-                // Execute the INSERT commands
-                sql_cmd.ExecuteNonQuery();
+                    // Attach all parameter values
+                    sql_cmd.Parameters.AddWithValue("@TimelineID", timelineId);
+                    sql_cmd.Parameters.AddWithValue("@Title", title);
+                    sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                    sql_cmd.Parameters.AddWithValue("@Day", day);
+                    sql_cmd.Parameters.AddWithValue("@Month", month);
+                    sql_cmd.Parameters.AddWithValue("@Year", year);
+                    sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
+                    sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
+
+                    // Execute the INSERT commands
+                    sql_cmd.ExecuteNonQuery();
+
+                    // Commit the transaction if both INSERT operations succeed
+                    transaction.Commit();
+                }
+                catch
+                {
+                    // Roll back the transaction if an error occurs
+                    transaction.Rollback();
+                    throw;
+                }
             }
             catch (SqlException ex)
             {
@@ -999,15 +1024,17 @@ namespace CompetitionTeamManager.Models
             finally
             {
                 // Close the connection regardless of whether an exception occurred
-                _conn.Close();
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
             }
         }
-        
+
         /*
         // SQL Insert Query
         // Adds a new timeline to [TIMELINE]
         // Uses Query 7.4 (Adjusted)
         */
+        //DUAA: 
         public void sqlCommand_addTimeline(
             string title,
             string? description,
@@ -1015,35 +1042,62 @@ namespace CompetitionTeamManager.Models
             int? memberId,
             int? adminId)
         {
+            // DUAA: Added UPDLOCK and HOLDLOCK with a transaction to prevent duplicate timeLine_ID values during concurrent inserts.
             string query = @"
-                INSERT INTO [TIMELINE] (timeLine_ID, title, DESCRIPTION_, isVisible, member_ID, Admin_ID)
-                VALUES (
-                    (SELECT ISNULL(MAX(timeLine_ID), 0) + 1 FROM [TIMELINE]),
-                    @Title,
-                    @Description,
-                    @IsVisible,
-                    @MemberID,
-                    @AdminID
-                );
-            ";
+        -- Generate the next Timeline ID safely using locks
+        -- DUAA: Generate the next timeLine_ID safely using locks.
+        DECLARE @NextTimelineID INT;
+
+        SELECT @NextTimelineID = ISNULL(MAX(timeLine_ID), 0) + 1
+        FROM [TIMELINE] WITH (UPDLOCK, HOLDLOCK);
+
+        -- Insert the new timeline
+        INSERT INTO [TIMELINE] (
+            timeLine_ID, title, DESCRIPTION_, isVisible, member_ID, Admin_ID
+        )
+        VALUES (
+            @NextTimelineID,
+            @Title,
+            @Description,
+            @IsVisible,
+            @MemberID,
+            @AdminID
+        );
+    ";
 
             try
             {
                 // Open the connection
                 _conn.Open();
 
-                // Create the SQL command & attach it to your specific SQL connection
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                
+                // DUAA: Added a transaction to protect ID generation and timeline insertion.
+                using SqlTransaction transaction = _conn.BeginTransaction();
 
-                // Attach all parameter values
-                sql_cmd.Parameters.AddWithValue("@Title", title);
-                sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                sql_cmd.Parameters.AddWithValue("@IsVisible", isVisible ? 1 : 0);
-                sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
-                sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
+                try
+                {
+                    // Create the SQL command & attach it to your specific SQL connection and transaction
+                    using SqlCommand sql_cmd = new SqlCommand(query, _conn, transaction);
 
-                // Execute the INSERT command
-                sql_cmd.ExecuteNonQuery();
+                    // Attach all parameter values
+                    sql_cmd.Parameters.AddWithValue("@Title", title);
+                    sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                    sql_cmd.Parameters.AddWithValue("@IsVisible", isVisible ? 1 : 0);
+                    sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
+                    sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
+
+                    // Execute the INSERT command
+                    sql_cmd.ExecuteNonQuery();
+
+                    // Commit the transaction if the INSERT succeeds
+                    transaction.Commit();
+                }
+                catch
+                {
+                    // Roll back the transaction if an error occurs
+                    transaction.Rollback();
+                    throw;
+                }
             }
             catch (SqlException ex)
             {
@@ -1052,9 +1106,11 @@ namespace CompetitionTeamManager.Models
             finally
             {
                 // Close the connection regardless of whether an exception occurred
-                _conn.Close();
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
             }
         }
+
 
 
 
@@ -2926,23 +2982,47 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+
         public void Task_RequestAssistance(int taskId, int userId, string title, string description)
         {
+            // DUAA: Added UPDLOCK and HOLDLOCK to prevent duplicate Request_ID values during concurrent inserts.
             string query = @"
-                DECLARE @NextReqID INT = (SELECT ISNULL(MAX(Request_ID), 0) + 1 FROM [ASSISTANCE_REQUEST]);
+        DECLARE @NextReqID INT;
 
-                INSERT INTO [ASSISTANCE_REQUEST] (Request_ID, Title, Description, Status, feedback_date, UserID, Task_ID)
-                VALUES (@NextReqID, @Title, @Description, 'Pending', GETDATE(), @UserID, @TaskID);";
+        -- DUAA: Generate the next Request_ID safely using locks.
+        SELECT @NextReqID = ISNULL(MAX(Request_ID), 0) + 1
+        FROM [ASSISTANCE_REQUEST] WITH (UPDLOCK, HOLDLOCK);
+
+        INSERT INTO [ASSISTANCE_REQUEST] (Request_ID, Title, Description, Status, feedback_date, UserID, Task_ID)
+        VALUES (@NextReqID, @Title, @Description, 'Pending', GETDATE(), @UserID, @TaskID);";
 
             try
             {
                 _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@Title", title);
-                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@UserID", userId);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                cmd.ExecuteNonQuery();
+
+                // DUAA: Added a transaction to protect ID generation and assistance request insertion.
+                using SqlTransaction transaction = _conn.BeginTransaction();
+
+                try
+                {
+                    using SqlCommand cmd = new SqlCommand(query, _conn, transaction);
+
+                    cmd.Parameters.AddWithValue("@Title", title);
+                    cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@UserID", userId);
+                    cmd.Parameters.AddWithValue("@TaskID", taskId);
+
+                    cmd.ExecuteNonQuery();
+
+                    // DUAA: Commit the transaction after successful insertion.
+                    transaction.Commit();
+                }
+                catch
+                {
+                    // DUAA: Roll back the transaction if the insertion fails.
+                    transaction.Rollback();
+                    throw;
+                }
             }
             catch (SqlException ex)
             {
@@ -2954,7 +3034,8 @@ namespace CompetitionTeamManager.Models
                     _conn.Close();
             }
         }
-         public int Task_CreateDiscussion(int taskId, int userId, string title, string description)
+
+        public int Task_CreateDiscussion(int taskId, int userId, string title, string description)
 {
     int newPageId = 0;
     string query = @"

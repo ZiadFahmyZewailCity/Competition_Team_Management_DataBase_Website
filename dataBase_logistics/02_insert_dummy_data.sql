@@ -1,13 +1,13 @@
-/* Select Database */
+ -- Select Database 
 USE competition_team_manager;
 GO
 
 
-/* ============================================================
-   SECTION 1: INDEPENDENT / PARENT TABLES
-   ============================================================ */
+ -- ============================================================
+   -- SECTION 1: INDEPENDENT / PARENT TABLES
+   -- ============================================================ 
 
-/* 1.1 [User] (1, 6, 8..25 = Admins [20]; 2..5, 7, 26..42 = Members [22]; 7, 25, 42 = Inactive) */
+ -- 1.1 [User] (1, 6, 8..25 = Admins [20]; 2..5, 7, 26..42 = Members [22]; 7, 25, 42 = Inactive) 
 INSERT INTO [User] (
     UserID, Username, First_Name, Last_Name, Password_,
     IsActive, Enrollment_Year, Email, Major,
@@ -57,7 +57,7 @@ VALUES
     (41, 'menna_pr', 'Menna', 'Galal', 'passMem41', 1, 2024, 'menna.galal@windteam.edu', 'Management', 17, 10, 2024),
     (42, 'hazem_comp', 'Hazem', 'Badr', 'passMem42', 0, 2021, 'hazem.badr@windteam.edu', 'Materials', 18, 10, 2021);
 
-/* 1.2 [TEAM] (20 tuples) */
+ -- 1.2 [TEAM] (20 tuples) 
 INSERT INTO [TEAM] (
     Team_ID, Team_Name, Team_Mission, Team_Vision, Address, Email, Phone
 )
@@ -83,7 +83,7 @@ VALUES
     (19, 'Autonomous Sailboat Team', 'Develop wind-propelled autonomous ocean monitoring vessels.', 'Enable zero-emission long-endurance sea sensing.', 'Marine Basin 3, Zewail City, Giza', 'sailbot@windteam.edu', '01012345696'),
     (20, 'Agricultural Agri-Drone Team', 'Deploy multispectral crop-monitoring and precision spray UAVs.', 'Support sustainable smart agriculture in Egypt.', 'AgriTech Lab 220, Zewail City, Giza', 'agridrone@windteam.edu', '01012345697');
 
-/* 1.3 [PROJECT] (20 tuples; Projects 3, 11, 18 are hidden from Guests to test visibility filters) */
+ -- 1.3 [PROJECT] (20 tuples; Projects 3, 11, 18 are hidden from Guests to test visibility filters) 
 INSERT INTO [PROJECT] (
     Project_ID, Project_Name, Project_Status,
     P_Start_Date_Day, P_Start_Date_Month, P_Start_Date_Year, Project_IsVisible
@@ -111,11 +111,11 @@ VALUES
     (20, 'Battery Dump-Load Thermal Dissipation Unit', 'In Progress', 14, 2, 2026, 1);
 
 
-/* ============================================================
-   SECTION 2: SPECIALIZATION SUBTYPE TABLES (Disjoint -> [User])
-   ============================================================ */
+ -- ============================================================
+   -- SECTION 2: SPECIALIZATION SUBTYPE TABLES (Disjoint -> [User])
+   -- ============================================================ 
 
-/* 2.1 [Admin] (20 tuples) */
+ -- 2.1 [Admin] (20 tuples) 
 INSERT INTO [Admin] (UserID, Appointment_Date, Admin_Leave_Date)
 VALUES
     (1, '2024-09-01', NULL),
@@ -139,7 +139,7 @@ VALUES
     (24, '2024-09-17', NULL),
     (25, '2024-09-18', '2025-06-30');
 
-/* 2.2 [MEMBER] (22 tuples) */
+ -- 2.2 [MEMBER] (22 tuples) 
 INSERT INTO [MEMBER] (UserID, Team_join_date, Leave_Date)
 VALUES
     (2, '2024-09-10', NULL),
@@ -166,11 +166,11 @@ VALUES
     (42, '2024-10-18', '2025-07-01');
 
 
-/* ============================================================
-   SECTION 3: CHILD ENTITY TABLES
-   ============================================================ */
+ -- ============================================================
+   -- SECTION 3: CHILD ENTITY TABLES
+   -- ============================================================ 
 
-/* 3.1 [SUBTEAM] (20 tuples) */
+ -- 3.1 [SUBTEAM] (20 tuples) 
 INSERT INTO [SUBTEAM] (Subteam_ID, Subteam_Name, Subteam_Description, Team_ID)
 VALUES
     (1, 'Communication & Control', 'Handles sensors, telemetry, pitch control, and embedded firmware.', 1),
@@ -194,7 +194,7 @@ VALUES
     (19, 'Acoustic & Vibration Analysis', 'Measures blade tip noise and structural modal frequencies.', 1),
     (20, 'Simulation & Digital Twin', 'Maintains end-to-end MATLAB/Simulink turbine models.', 1);
 
-/* 3.2 [SPONSOR] (20 tuples) */
+ -- 3.2 [SPONSOR] (20 tuples) 
 INSERT INTO [SPONSOR] (
     Sponsor_ID, Sponsor_Name, Sponsor_Type, Sponsor_Logo,
     Email, Phone, Sponsor_Description, Team_ID
@@ -221,7 +221,7 @@ VALUES
     (19, 'Tanta Telemetry Systems', 'Bronze', '/logos/tanta_telemetry.png', 'support@tantatel.eg', '0403311223', 'Donates 915 MHz transceivers and high-gain directional antennas.', 1),
     (20, 'New Capital Tech Hub', 'Silver', '/logos/newcap_hub.png', 'events@newcaphub.eg', '0226145566', 'Hosts public prototype showcases and sponsor demo days.', 1);
 
-/* 3.3 [ACHIEVEMENT] (20 tuples; Achievements 3, 8, 14, 20 are hidden from Guests) */
+ -- 3.3 [ACHIEVEMENT] (20 tuples; Achievements 3, 8, 14, 20 are hidden from Guests) 
 INSERT INTO [ACHIEVEMENT] (
     Achievement_ID, Category, [Rank], Title, Description,
     Achievement_date, IsVisible, Team_ID
@@ -248,7 +248,7 @@ VALUES
     (19, 'Technical Award', '1st Place', 'Fastest Pitch Feathering Response', 'Full blade feathering achieved in 180 milliseconds.', '2026-05-18', 1, 1),
     (20, 'Internal Benchmark', 'Passed', 'IP65 Rain & Dust Ingress Test', 'Nacelle electronics passed simulated desert storm test.', '2026-08-22', 0, 1);
 
-/* 3.4 [EVENT] (20 tuples) */
+ -- 3.4 [EVENT] (20 tuples) 
 INSERT INTO [EVENT] (
     Event_ID, Event_Title, Event_Description,
     Event_Date_Day, Event_Date_Month, Event_Date_Year, Member_ID, Admin_ID
@@ -275,7 +275,7 @@ VALUES
     (19, 'Final Integrated Tunnel Run', 'Full turbine system test at 5 to 18 m/s wind speeds.', 12, 3, 2027, 30, NULL),
     (20, 'Competition Crate Packing Day', 'Inventory tools, spare blades, and pack shipping crates.', 19, 3, 2027, NULL, 12);
 
-/* 3.5 [TIMELINE] (20 tuples; odd/even visibility mix for Guest vs Member tests) */
+ -- 3.5 [TIMELINE] (20 tuples; odd/even visibility mix for Guest vs Member tests) 
 INSERT INTO [TIMELINE] (timeLine_ID, title, DESCRIPTION_, isVisible, member_ID, Admin_ID)
 VALUES
     (1, 'Competition Run-up Timeline', 'Master team schedule leading up to the national finals.', 1, NULL, 1),
@@ -299,7 +299,7 @@ VALUES
     (19, 'Pre-Competition Mock Finals', 'Full dress rehearsal for pitch presentation and live demo.', 1, NULL, 13),
     (20, '2027 R&D Concept Exploration', 'Early feasibility timeline for next-generation blades.', 0, NULL, 14);
 
-/* 3.6 [MILESTONE] (20 tuples) */
+ -- 3.6 [MILESTONE] (20 tuples) 
 INSERT INTO [MILESTONE] (mileStone_ID, title, status_, target_date, DESCRIPTION_, Admin_ID)
 VALUES
     (1, 'Braking Prototype Tested', 'In Progress', '2026-12-05', 'Complete emergency stop test at max RPM.', 1),
@@ -323,7 +323,7 @@ VALUES
     (19, 'International Freight Clearance', 'Pending', '2027-03-18', 'Complete ATA Carnet and crate customs paperwork.', 23),
     (20, 'Competition Finals Readiness', 'Pending', '2027-03-25', 'Final pre-flight checklist signed by all leads.', 24);
 
-/* 3.7 [DOCUMENT] (25 tuples; includes Report, Submission, BOM, and Gallery photos) */
+ -- 3.7 [DOCUMENT] (25 tuples; includes Report, Submission, BOM, and Gallery photos) 
 INSERT INTO [DOCUMENT] (
     Document_ID, Document_Filename, Document_FilePath, Document_Type,
     Document_Fileformat, D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year, [User_ID]
@@ -355,7 +355,7 @@ VALUES
     (24, 'Dump_Load_Thermal_Curves.pdf', '/submissions/dumpload_thermal.pdf', 'Submission', 'pdf', 2, 12, 2026, 37),
     (25, 'Full_Turbine_Assembly_Render.jpg', '/gallery/turbine_render_06.jpg', 'Gallery', 'jpg', 3, 12, 2026, 4);
 
-/* 3.8 [TASK] (20 tuples) */
+ -- 3.8 [TASK] (20 tuples) 
 INSERT INTO [TASK] (
     Task_ID, Task_Title, Task_Description, Task_Deliverables,
     Task_Status, Task_Priority,
@@ -386,11 +386,11 @@ VALUES
     (20, 'Measure Blade Trailing-Edge Noise', 'Analyze FFT acoustic spectrum with serrated tape.', 'dBA vs frequency plot', 'Pending', 'Low', 26, 11, 2026, 30, 12, 11, 19, 35);
 
 
-    /* Fix: seed tasks had no due year */
+     -- Fix: seed tasks had no due year 
 UPDATE [TASK] SET T_Due_Date_Year = 2026 WHERE T_Due_Date_Year IS NULL;
 
 
-/* 3.9 [DISCUSSION_PAGE] (20 tuples) */
+ -- 3.9 [DISCUSSION_PAGE] (20 tuples) 
 INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
 VALUES
     (1, 'Braking System Feasibility Discussion', 'Evaluating pad materials and thermal dissipation under load.', '2026-11-10', 2),
@@ -414,7 +414,7 @@ VALUES
     (19, 'Coupon Tensile Test Results Review', 'Analyzing carbon-epoxy ultimate tensile strength samples.', '2026-12-01', 33),
     (20, '2027 Next-Gen Shrouded Turbine Brainstorm', 'Early ideas for diffuser-augmented wind turbine concept.', '2026-12-02', 1);
 
-/* 3.10 [MESSAGE] (23 tuples) - post_date is DATETIME, so each message has a time of day */
+ -- 3.10 [MESSAGE] (23 tuples) - post_date is DATETIME, so each message has a time of day 
 INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
 VALUES
     (1, 'Should we go with sintered metallic pads or ceramic pads for the emergency brake?', '2026-11-10 09:15:00', 2, 1),
@@ -441,7 +441,7 @@ VALUES
     (22, 'All five carbon-epoxy coupons exceeded 580 MPa ultimate tensile strength.', '2026-12-01 16:10:00', 33, 19),
     (23, 'Let us archive all 2027 diffuser concepts in the confidential project folder.', '2026-12-02 17:30:00', 1, 20);
 
-/* 3.11 [FEEDBACK] (20 tuples) */
+ -- 3.11 [FEEDBACK] (20 tuples) 
 INSERT INTO [FEEDBACK] (Feedback_ID, Comment, Rating, feedback_date, UserID, Document_ID)
 VALUES
     (1, 'The model is missing the friction calculations for emergency stop torque.', 3, '2026-11-19', 4, 2),
@@ -465,36 +465,52 @@ VALUES
     (19, 'Clear close-up of the CNC machined hub bore and keyway.', 5, '2026-11-15', 4, 10),
     (20, 'Clean vacuum bag seal with zero resin starvation along the leading edge.', 5, '2026-11-17', 5, 11);
 
-/* 3.12 [ASSISTANCE_REQUEST] (20 tuples) */
-INSERT INTO [ASSISTANCE_REQUEST] (Request_ID, Title, Status, feedback_date, Description, UserID)
+ -- 3.12 [ASSISTANCE_REQUEST] (20 tuples) 
+INSERT INTO [ASSISTANCE_REQUEST] (
+    Request_ID, Title, Status, feedback_date, Description, UserID, Task_ID
+)
 VALUES
-    (1, 'Help choosing brake pad material', 'Pending', '2026-11-18', 'Need guidance comparing friction coefficients at 120 C.', 2),
-    (2, 'Access to lab oscilloscope', 'Resolved', '2026-11-12', 'Need booking slot to test RPM sensor noise.', 3),
-    (3, 'ANSYS Fluent license checkout issue', 'Resolved', '2026-11-13', 'Floating license server timed out during 3D mesh run.', 35),
-    (4, 'CNC 4-axis post-processor verification', 'Pending', '2026-11-19', 'Need lead review of G-code toolpaths before cutting hub.', 26),
-    (5, 'Epoxy hardener ratio for cold weather', 'Resolved', '2026-11-15', 'Workshop temperature dropped to 17 C; need cure adjustment.', 27),
-    (6, 'STM32 CAN bus termination resistor value', 'Resolved', '2026-11-16', 'Confirming 120-ohm termination on both ends of mast bus.', 28),
-    (7, '3-phase rectifier heatsink thermal paste', 'Pending', '2026-11-20', 'Requesting high-conductivity thermal pads from electronics stock.', 29),
-    (8, 'Pitot tube differential sensor calibration', 'Resolved', '2026-11-17', 'Need reference manometer to verify zero-offset drift.', 30),
-    (9, 'SolidWorks PDM vault check-in conflict', 'Resolved', '2026-11-18', 'Nacelle subassembly file locked by another user.', 31),
-    (10, '915 MHz antenna SMA bulkhead adapter', 'Pending', '2026-11-21', 'Need right-angle SMA adapter to clear nacelle top hatch.', 32),
-    (11, 'Instron tensile machine booking', 'Resolved', '2026-11-19', 'Requesting 2-hour slot in Materials Lab for coupon testing.', 33),
-    (12, 'Gate driver bootstrap capacitor sizing', 'Pending', '2026-11-22', 'Verifying high-side MOSFET turn-on time at 100% duty cycle.', 34),
-    (13, 'Weld inspection dye-penetrant kit', 'Resolved', '2026-11-20', 'Need NDT spray kit to inspect tower baseplate fillet welds.', 36),
-    (14, 'Programmable DC load bank reservation', 'Pending', '2026-11-23', 'Testing dump-load switching transient at 48V 30A.', 37),
-    (15, 'Torque transducer shaft coupling bore', 'Resolved', '2026-11-21', 'Need 12mm-to-15mm flexible beam coupling for dyno bench.', 38),
-    (16, 'Grafana dashboard port forwarding', 'Resolved', '2026-11-22', 'Need local network port rule for live tunnel telemetry screen.', 39),
-    (17, 'Customs invoice format for bearings', 'Pending', '2026-11-24', 'Need university tax exemption letter for imported bearings.', 40),
-    (18, 'High-res team logo vector file', 'Resolved', '2026-11-23', 'Need SVG version of team crest for sponsor banner printing.', 41),
-    (19, 'Keyway broach tool availability', 'Pending', '2026-11-25', 'Checking if machine shop has 5mm metric keyway broach.', 4),
-    (20, 'Backup LiPo battery safety storage bag', 'Resolved', '2026-11-24', 'Requesting fireproof charging bag for pitch servo battery.', 5);
+    (1, 'Help choosing brake pad material', 'Pending', '2026-11-18', 'Need guidance comparing friction coefficients at 120 C.', 2, 1),
+    (2, 'Access to lab oscilloscope', 'Resolved', '2026-11-12', 'Need booking slot to test RPM sensor noise.', 3, 2),
+    (3, 'ANSYS Fluent license checkout issue', 'Resolved', '2026-11-13', 'Floating license server timed out during 3D mesh run.', 35, 6),
+    (4, 'CNC 4-axis post-processor verification', 'Pending', '2026-11-19', 'Need lead review of G-code toolpaths before cutting hub.', 26, 3),
+    (5, 'Epoxy hardener ratio for cold weather', 'Resolved', '2026-11-15', 'Workshop temperature dropped to 17 C; need cure adjustment.', 27, 18),
+    (6, 'STM32 CAN bus termination resistor value', 'Resolved', '2026-11-16', 'Confirming 120-ohm termination on both ends of mast bus.', 28, 7),
+    (7, '3-phase rectifier heatsink thermal paste', 'Pending', '2026-11-20', 'Requesting high-conductivity thermal pads from electronics stock.', 29, 5),
+    (8, 'Pitot tube differential sensor calibration', 'Resolved', '2026-11-17', 'Need reference manometer to verify zero-offset drift.', 30, 10),
+    (9, 'SolidWorks PDM vault check-in conflict', 'Resolved', '2026-11-18', 'Nacelle subassembly file locked by another user.', 31, 14),
+    (10, '915 MHz antenna SMA bulkhead adapter', 'Pending', '2026-11-21', 'Need right-angle SMA adapter to clear nacelle top hatch.', 32, 8),
+    (11, 'Instron tensile machine booking', 'Resolved', '2026-11-19', 'Requesting 2-hour slot in Materials Lab for coupon testing.', 33, 12),
+    (12, 'Gate driver bootstrap capacitor sizing', 'Pending', '2026-11-22', 'Verifying high-side MOSFET turn-on time at 100% duty cycle.', 34, 17),
+    (13, 'Weld inspection dye-penetrant kit', 'Resolved', '2026-11-20', 'Need NDT spray kit to inspect tower baseplate fillet welds.', 36, 6),
+    (14, 'Programmable DC load bank reservation', 'Pending', '2026-11-23', 'Testing dump-load switching transient at 48V 30A.', 37, 19),
+    (15, 'Torque transducer shaft coupling bore', 'Resolved', '2026-11-21', 'Need 12mm-to-15mm flexible beam coupling for dyno bench.', 38, 15),
+    (16, 'Grafana dashboard port forwarding', 'Resolved', '2026-11-22', 'Need local network port rule for live tunnel telemetry screen.', 39, 8),
+    (17, 'Customs invoice format for bearings', 'Pending', '2026-11-24', 'Need university tax exemption letter for imported bearings.', 40, 12),
+    (18, 'High-res team logo vector file', 'Resolved', '2026-11-23', 'Need SVG version of team crest for sponsor banner printing.', 41, 13),
+    (19, 'Keyway broach tool availability', 'Pending', '2026-11-25', 'Checking if machine shop has 5mm metric keyway broach.', 4, 3),
+    (20, 'Backup LiPo battery safety storage bag', 'Resolved', '2026-11-24', 'Requesting fireproof charging bag for pitch servo battery.', 5, 14),
+    (6, 'STM32 CAN bus termination resistor value', 'Resolved', '2026-11-16', 'Confirming 120-ohm termination on both ends of mast bus.', 28, 7),
+    (7, '3-phase rectifier heatsink thermal paste', 'Pending', '2026-11-20', 'Requesting high-conductivity thermal pads from electronics stock.', 29, 19),
+    (8, 'Pitot tube differential sensor calibration', 'Resolved', '2026-11-17', 'Need reference manometer to verify zero-offset drift.', 30, 10),
+    (9, 'SolidWorks PDM vault check-in conflict', 'Resolved', '2026-11-18', 'Nacelle subassembly file locked by another user.', 31, 13),
+    (10, '915 MHz antenna SMA bulkhead adapter', 'Pending', '2026-11-21', 'Need right-angle SMA adapter to clear nacelle top hatch.', 32, 8),
+    (11, 'Instron tensile machine booking', 'Resolved', '2026-11-19', 'Requesting 2-hour slot in Materials Lab for coupon testing.', 33, 6),
+    (12, 'Gate driver bootstrap capacitor sizing', 'Pending', '2026-11-22', 'Verifying high-side MOSFET turn-on time at 100% duty cycle.', 34, 17),
+    (13, 'Weld inspection dye-penetrant kit', 'Resolved', '2026-11-20', 'Need NDT spray kit to inspect tower baseplate fillet welds.', 36, 6),
+    (14, 'Programmable DC load bank reservation', 'Pending', '2026-11-23', 'Testing dump-load switching transient at 48V 30A.', 37, 19),
+    (15, 'Torque transducer shaft coupling bore', 'Resolved', '2026-11-21', 'Need 12mm-to-15mm flexible beam coupling for dyno bench.', 38, 3),
+    (16, 'Grafana dashboard port forwarding', 'Resolved', '2026-11-22', 'Need local network port rule for live tunnel telemetry screen.', 39, 8),
+    (17, 'Customs invoice format for bearings', 'Pending', '2026-11-24', 'Need university tax exemption letter for imported bearings.', 40, 12),
+    (18, 'High-res team logo vector file', 'Resolved', '2026-11-23', 'Need SVG version of team crest for sponsor banner printing.', 41, 13),
+    (19, 'Keyway broach tool availability', 'Pending', '2026-11-25', 'Checking if machine shop has 5mm metric keyway broach.', 4, 3),
+    (20, 'Backup LiPo battery safety storage bag', 'Resolved', '2026-11-24', 'Requesting fireproof charging bag for pitch servo battery.', 5, 14);
 
+ -- ============================================================
+   -- SECTION 4: MULTI-VALUED (1NF) TABLE
+   -- ============================================================ 
 
-/* ============================================================
-   SECTION 4: MULTI-VALUED (1NF) TABLE
-   ============================================================ */
-
-/* 4.1 [SPONSOR_CONTRIBUTION] (21 tuples) */
+ -- 4.1 [SPONSOR_CONTRIBUTION] (21 tuples) 
 INSERT INTO [SPONSOR_CONTRIBUTION] (Sponsor_ID, Contract_Details)
 VALUES
     (1, '75,000 EGP cash sponsorship for 2026 competition season'),
@@ -520,11 +536,11 @@ VALUES
     (20, 'Exhibition booth and AV setup for annual sponsor showcase');
 
 
-/* ============================================================
-   SECTION 5: M:N JUNCTION / RELATION TABLES (All 10)
-   ============================================================ */
+ -- ============================================================
+   -- SECTION 5: M:N JUNCTION / RELATION TABLES (All 10)
+   -- ============================================================ 
 
-/* 5.1 [BELONGS_TO] (28 tuples; Member 3 is intentionally NOT in Subteam 1 so Query 3.3 can test INSERT) */
+ -- 5.1 [BELONGS_TO] (28 tuples; Member 3 is intentionally NOT in Subteam 1 so Query 3.3 can test INSERT) 
 INSERT INTO [BELONGS_TO] (Subteam_ID, Member_ID)
 VALUES
     (1, 2),
@@ -557,7 +573,7 @@ VALUES
     (20, 30),
     (2, 31);
 
-/* 5.2 [LEADS_SUBTEAM] (20 tuples) */
+ -- 5.2 [LEADS_SUBTEAM] (20 tuples) 
 INSERT INTO [LEADS_SUBTEAM] (Subteam_ID, Member_ID)
 VALUES
     (1, 2),
@@ -581,7 +597,7 @@ VALUES
     (19, 35),
     (20, 30);
 
-/* 5.3 [SUBTEAM_WORKS_ON_PROJECT] (23 tuples) */
+ -- 5.3 [SUBTEAM_WORKS_ON_PROJECT] (23 tuples) 
 INSERT INTO [SUBTEAM_WORKS_ON_PROJECT] (Subteam_ID, Project_ID)
 VALUES
     (1, 1),
@@ -609,7 +625,7 @@ VALUES
     (20, 16),
      (2, 18);
 
-/* 5.4 [MEMBER_WORKS_ON_TASK] (25 tuples) */
+ -- 5.4 [MEMBER_WORKS_ON_TASK] (25 tuples) 
 INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
 VALUES
     (2, 1),
@@ -638,7 +654,7 @@ VALUES
     (37, 19),
     (35, 20);
 
-/* 5.5 [ATTACHED_TO] (20 tuples; PROJECT <-> DOCUMENT) */
+ -- 5.5 [ATTACHED_TO] (20 tuples; PROJECT <-> DOCUMENT) 
 INSERT INTO [ATTACHED_TO] (Project_ID, Document_ID)
 VALUES
     (1, 1),
@@ -662,7 +678,7 @@ VALUES
     (15, 21),
     (20, 24);
 
-/* 5.6 [TASK_DOCUMENT] (20 tuples; TASK <-> DOCUMENT) */
+ -- 5.6 [TASK_DOCUMENT] (20 tuples; TASK <-> DOCUMENT) 
 INSERT INTO [TASK_DOCUMENT] (Task_ID, Document_ID)
 VALUES
     (1, 2),
@@ -686,7 +702,7 @@ VALUES
     (12, 10),
     (14, 11);
 
-/* 5.7 [MILESTONE_PROJECT] (20 tuples; MILESTONE <-> PROJECT) */
+ -- 5.7 [MILESTONE_PROJECT] (20 tuples; MILESTONE <-> PROJECT) 
 INSERT INTO [MILESTONE_PROJECT] (mileStone_ID, Project_ID)
 VALUES
     (1, 1),
@@ -710,7 +726,7 @@ VALUES
     (19, 1),
     (20, 2);
 
-/* 5.8 [TIMELINE_EVENT] (21 tuples; TIMELINE <-> EVENT) */
+ -- 5.8 [TIMELINE_EVENT] (21 tuples; TIMELINE <-> EVENT) 
 INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
 VALUES
     (1, 1),
@@ -735,7 +751,7 @@ VALUES
     (7, 19),
     (15, 20);
 
-/* 5.9 [TIMELINE_MILESTONE] (21 tuples; TIMELINE <-> MILESTONE) */
+ -- 5.9 [TIMELINE_MILESTONE] (21 tuples; TIMELINE <-> MILESTONE) 
 INSERT INTO [TIMELINE_MILESTONE] (timeLine_ID, mileStone_ID)
 VALUES
     (1, 1),
@@ -760,7 +776,7 @@ VALUES
     (19, 19),
     (1, 20);
 
-/* 5.10 [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (21 tuples; SUBTEAM <-> DISCUSSION_PAGE) */
+ -- 5.10 [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (21 tuples; SUBTEAM <-> DISCUSSION_PAGE) 
 INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
 VALUES
     (1, 1),
