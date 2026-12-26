@@ -12,7 +12,7 @@ namespace CompetitionTeamManager.Models
         public DB_class()
         {
             string connectionString =
-                "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+                "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
 
             _conn = new SqlConnection(connectionString);
         }
@@ -943,6 +943,7 @@ namespace CompetitionTeamManager.Models
         // Adds a new timeline
         // Uses Query 7.4 (Adjusted)
         */
+
         public void sqlCommand_addEventToTimeline(
             int timelineId,
             string title,
@@ -953,25 +954,16 @@ namespace CompetitionTeamManager.Models
             int? memberId,
             int? adminId)
         {
+            // DUAA: Added UPDLOCK and HOLDLOCK with a transaction to prevent duplicate Event_ID values during concurrent inserts.
             string query = @"
                 DECLARE @NextEventID INT;
                 SELECT @NextEventID = ISNULL(MAX(Event_ID), 0) + 1
                 FROM [EVENT] WITH (UPDLOCK, HOLDLOCK);
 
-                INSERT INTO [EVENT] (
-                    Event_ID, Event_Title, Event_Description,
-                    Event_Date_Day, Event_Date_Month, Event_Date_Year,
-                    Member_ID, Admin_ID
-                )
-                VALUES (
-                    @NextEventID, @Title, @Description,
-                    @Day, @Month, @Year,
-                    @MemberID, @AdminID
-                );
-
-                INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
-                VALUES (@TimelineID, @NextEventID);
-            ";
+        -- Link the event to its timeline
+        INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
+        VALUES (@TimelineID, @NextEventID);
+    ";
 
             try
             {
@@ -1007,12 +999,13 @@ namespace CompetitionTeamManager.Models
                     _conn.Close();
             }
         }
-        
+
         /*
         // SQL Insert Query
         // Adds a new timeline to [TIMELINE]
         // Uses Query 7.4 (Adjusted)
         */
+        //DUAA: 
         public void sqlCommand_addTimeline(
             string title,
             string? description,
@@ -1020,6 +1013,7 @@ namespace CompetitionTeamManager.Models
             int? memberId,
             int? adminId)
         {
+            // DUAA: Added UPDLOCK and HOLDLOCK with a transaction to prevent duplicate timeLine_ID values during concurrent inserts.
             string query = @"
                 DECLARE @NextTimelineID INT;
                 SELECT @NextTimelineID = ISNULL(MAX(timeLine_ID), 0) + 1
@@ -1045,12 +1039,10 @@ namespace CompetitionTeamManager.Models
                 // Create the SQL command & attach it to the transaction
                 using SqlCommand sql_cmd = new SqlCommand(query, _conn, tx);
 
-                // Attach all parameter values
-                sql_cmd.Parameters.AddWithValue("@Title", title);
-                sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                sql_cmd.Parameters.AddWithValue("@IsVisible", isVisible ? 1 : 0);
-                sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
-                sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
+                try
+                {
+                    // Create the SQL command & attach it to your specific SQL connection and transaction
+                    using SqlCommand sql_cmd = new SqlCommand(query, _conn, transaction);
 
                 // Execute the INSERT command
                 sql_cmd.ExecuteNonQuery();
@@ -1067,6 +1059,7 @@ namespace CompetitionTeamManager.Models
                     _conn.Close();
             }
         }
+
 
 
 
@@ -1596,46 +1589,7 @@ namespace CompetitionTeamManager.Models
 
 
 
-        /*
-        // SQL Retrieval Query
-        // Returns all subteams for the Create New Discussion multi-select list
-        // Uses Query 4.1 (Adjusted)
-        */
-        public DataTable sqlCommand_getAllSubteams()
-        {
-            DataTable DT_name = new DataTable();
-            string query = @"
-                SELECT Subteam_ID, Subteam_Name
-                FROM [SUBTEAM]
-                ORDER BY Subteam_Name ASC;
-            ";
-
-            try
-            {
-                // Open the connection
-                _conn.Open();
-
-                // Create the SQL command & attach it to your SQL connection
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
-
-                // Data Retrieval Query Execution
-                using SqlDataReader reader = sql_cmd.ExecuteReader();
-                DT_name.Load(reader);
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error: " + ex.Message);
-            }
-            finally
-            {
-                // Close the connection regardless of whether an exception occurred
-                _conn.Close();
-            }
-
-            return DT_name;
-        }
-
-
+      
 
         /*
         // SQL Insert Query
@@ -2227,22 +2181,7 @@ namespace CompetitionTeamManager.Models
             finally { _conn.Close(); }
             return dt;
         }
-        // CONTACT US PAGE (query 2.1)
-        public DataTable GetTeamContactInfo()
-        {
-            DataTable dt = new DataTable();
-            string query = @"SELECT Team_Name, Address, Email, Phone FROM [TEAM];";
-            try
-            {
-                _conn.Open();
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
-                using SqlDataReader reader = sql_cmd.ExecuteReader();
-                dt.Load(reader);
-            }
-            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
-            finally { _conn.Close(); }
-            return dt;
-        }
+        
 
         // TEAM MEMBERS PAGE (queries 3.1a + 3.1b)
         // searchBy = "name" or "subteam", searchTerm = "" shows everyone
@@ -2339,15 +2278,105 @@ namespace CompetitionTeamManager.Models
         // ============================================================
         // GALLERY PAGE (query 8.5)
         // ============================================================
-        public DataTable GetGalleryPhotos()
+
+
+        public DataTable GetGalleryPhotos(bool publicOnly)
         {
             DataTable dt = new DataTable();
             string query = @"
-                SELECT Document_ID, Document_Filename, Document_FilePath,
-                       D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year
-                FROM [DOCUMENT]
-                WHERE Document_Type = 'Gallery'
-                ORDER BY D_Upload_Date_Year DESC, D_Upload_Date_Month DESC, D_Upload_Date_Day DESC;";
+        SELECT Document_ID, Document_Filename, Document_FilePath,
+               D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year
+        FROM [DOCUMENT]
+        WHERE Document_Type = 'Gallery' AND (@PublicOnly = 0 OR IsVisible = 1)
+        ORDER BY D_Upload_Date_Year DESC, D_Upload_Date_Month DESC, D_Upload_Date_Day DESC;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@PublicOnly", publicOnly);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+
+
+
+
+
+
+        //Salma
+
+        // SUBMISSION FEEDBACK PAGE
+        public DataTable Feedback_GetSubmissions(int leadId)
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT D.Document_ID, D.Document_Filename, T.Task_Title, F.Comment, F.Rating
+        FROM [LEADS_SUBTEAM] L
+        JOIN [TASK] T ON T.Subteam_ID = L.Subteam_ID
+        JOIN [TASK_DOCUMENT] TD ON TD.Task_ID = T.Task_ID
+        JOIN [DOCUMENT] D ON D.Document_ID = TD.Document_ID
+        LEFT JOIN [FEEDBACK] F ON F.Document_ID = D.Document_ID
+        WHERE L.Member_ID = @LeadID
+        ORDER BY D.Document_ID DESC;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@LeadID", leadId);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public void Feedback_Add(int documentId, int leadId, string comment, int rating)
+        {
+            // Saves only if this lead leads the subteam that owns the task
+            string query = @"
+        INSERT INTO [FEEDBACK] (Feedback_ID, Comment, Rating, feedback_date, UserID, Document_ID)
+        SELECT (SELECT ISNULL(MAX(Feedback_ID), 0) + 1 FROM [FEEDBACK] WITH (UPDLOCK, HOLDLOCK)),
+               @Comment, @Rating, GETDATE(), @LeadID, @DocumentID
+        WHERE EXISTS (
+            SELECT 1
+            FROM [TASK_DOCUMENT] TD
+            JOIN [TASK] T ON T.Task_ID = TD.Task_ID
+            JOIN [LEADS_SUBTEAM] L ON L.Subteam_ID = T.Subteam_ID
+            WHERE TD.Document_ID = @DocumentID AND L.Member_ID = @LeadID);";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@DocumentID", documentId);
+                cmd.Parameters.AddWithValue("@LeadID", leadId);
+                cmd.Parameters.AddWithValue("@Comment", comment ?? "");
+                cmd.Parameters.AddWithValue("@Rating", rating);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+
+
+
+
+        // MANAGE USERS PAGE
+        public DataTable Users_GetAll()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT U.UserID, U.Username, U.First_Name, U.Last_Name, U.Email, U.IsActive,
+               CASE WHEN A.UserID IS NOT NULL THEN 'Admin' ELSE 'Member' END AS UserType
+        FROM [User] U
+        LEFT JOIN [Admin] A ON A.UserID = U.UserID
+        ORDER BY U.UserID;";
             try
             {
                 _conn.Open();
@@ -2360,9 +2389,251 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+        public bool Users_Create(string username, string firstName, string lastName,
+                                 string password, string email, bool isAdmin)
+        {
+            // XACT_ABORT undoes both inserts if either one fails
+            string query = @"
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @NewID INT = (SELECT ISNULL(MAX(UserID), 0) + 1 FROM [User] WITH (UPDLOCK, HOLDLOCK));
+
+        INSERT INTO [User] (UserID, Username, First_Name, Last_Name, Password_, IsActive, Email)
+        VALUES (@NewID, @Username, @FirstName, @LastName, @Password, 1, @Email);
+
+        IF @IsAdmin = 1
+            INSERT INTO [Admin] (UserID, Appointment_Date) VALUES (@NewID, GETDATE());
+        ELSE
+            INSERT INTO [MEMBER] (UserID, Team_join_date) VALUES (@NewID, GETDATE());
+
+        COMMIT TRANSACTION;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@Username", username);
+                cmd.Parameters.AddWithValue("@FirstName", firstName);
+                cmd.Parameters.AddWithValue("@LastName", lastName);
+                cmd.Parameters.AddWithValue("@Password", password);
+                cmd.Parameters.AddWithValue("@Email", email);
+                cmd.Parameters.AddWithValue("@IsAdmin", isAdmin);
+                cmd.ExecuteNonQuery();
+                return true;
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); return false; }
+            finally { _conn.Close(); }
+        }
+
+        public void Users_SetActive(int userId, bool isActive)
+        {
+            string query = "UPDATE [User] SET IsActive = @IsActive WHERE UserID = @UserID;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@IsActive", isActive);
+                cmd.Parameters.AddWithValue("@UserID", userId);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+
+
+        //Salma
+
+
+
+        // MANAGE MILESTONES PAGE
+        public DataTable Milestones_GetAll()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT mileStone_ID, title, status_, target_date, DESCRIPTION_
+        FROM [MILESTONE]
+        ORDER BY target_date;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public bool Milestones_Create(string title, string status, DateTime? targetDate, string? description,
+                                      int adminId, int timelineId, int projectId)
+        {
+            string query = @"
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @NewID INT = (SELECT ISNULL(MAX(mileStone_ID), 0) + 1 FROM [MILESTONE] WITH (UPDLOCK, HOLDLOCK));
+
+        INSERT INTO [MILESTONE] (mileStone_ID, title, status_, target_date, DESCRIPTION_, Admin_ID)
+        VALUES (@NewID, @Title, @Status, @Date, @Description, @AdminID);
+
+        IF @TimelineID > 0
+            INSERT INTO [TIMELINE_MILESTONE] (timeLine_ID, mileStone_ID) VALUES (@TimelineID, @NewID);
+        IF @ProjectID > 0
+            INSERT INTO [MILESTONE_PROJECT] (mileStone_ID, Project_ID) VALUES (@NewID, @ProjectID);
+
+        COMMIT TRANSACTION;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@Title", title);
+                cmd.Parameters.AddWithValue("@Status", status);
+                cmd.Parameters.AddWithValue("@Date", (object?)targetDate ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@AdminID", adminId);
+                cmd.Parameters.AddWithValue("@TimelineID", timelineId);
+                cmd.Parameters.AddWithValue("@ProjectID", projectId);
+                cmd.ExecuteNonQuery();
+                return true;
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); return false; }
+            finally { _conn.Close(); }
+        }
+
+        public void Milestones_Update(int id, string title, string status, DateTime? targetDate, string? description)
+        {
+            string query = @"
+        UPDATE [MILESTONE]
+        SET title = @Title, status_ = @Status, target_date = @Date, DESCRIPTION_ = @Description
+        WHERE mileStone_ID = @ID;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@ID", id);
+                cmd.Parameters.AddWithValue("@Title", title);
+                cmd.Parameters.AddWithValue("@Status", status);
+                cmd.Parameters.AddWithValue("@Date", (object?)targetDate ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+        public void Milestones_Delete(int id)
+        {
+            // Remove the links first, then the milestone
+            string query = @"
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DELETE FROM [TIMELINE_MILESTONE] WHERE mileStone_ID = @ID;
+        DELETE FROM [MILESTONE_PROJECT] WHERE mileStone_ID = @ID;
+        DELETE FROM [MILESTONE] WHERE mileStone_ID = @ID;
+        COMMIT TRANSACTION;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@ID", id);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+
+
+
+
+
+        // MANAGE VISIBILITY PAGE
+        public DataTable Visibility_GetAll()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT 'Photo' AS ItemType, Document_ID AS ItemID, Document_Filename AS ItemName, IsVisible
+        FROM [DOCUMENT] WHERE Document_Type = 'Gallery'
+        UNION ALL
+        SELECT 'Event', Event_ID, Event_Title, IsVisible FROM [EVENT]
+        UNION ALL
+        SELECT 'Achievement', Achievement_ID, Title, IsVisible FROM [ACHIEVEMENT];";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+        public void Visibility_Set(string itemType, int itemId, bool isVisible)
+        {
+            string query = @"
+        IF @Type = 'Photo' UPDATE [DOCUMENT] SET IsVisible = @Visible WHERE Document_ID = @ID AND Document_Type = 'Gallery';
+        IF @Type = 'Event' UPDATE [EVENT] SET IsVisible = @Visible WHERE Event_ID = @ID;
+        IF @Type = 'Achievement' UPDATE [ACHIEVEMENT] SET IsVisible = @Visible WHERE Achievement_ID = @ID;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@Type", itemType);
+                cmd.Parameters.AddWithValue("@ID", itemId);
+                cmd.Parameters.AddWithValue("@Visible", isVisible);
+                cmd.ExecuteNonQuery();
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+        }
+
+
+
+
+
+
+
+
+
+
+
+
+
+        // SPONSORS PAGE
+        public DataTable GetSponsors()
+        {
+            DataTable dt = new DataTable();
+            string query = @"
+        SELECT S.Sponsor_Name, S.Sponsor_Type, S.Sponsor_Description,
+               C.Contract_Details
+        FROM [SPONSOR] S
+        LEFT JOIN [SPONSOR_CONTRIBUTION] C ON C.Sponsor_ID = S.Sponsor_ID
+        ORDER BY S.Sponsor_Name;";
+            try
+            {
+                _conn.Open();
+                using SqlCommand cmd = new SqlCommand(query, _conn);
+                using SqlDataReader reader = cmd.ExecuteReader();
+                dt.Load(reader);
+            }
+            catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
+            finally { _conn.Close(); }
+            return dt;
+        }
+
+
+
+
+
+
+
+
+
         // EVENTS PAGE (query 7.2)
         // ============================================================
-        public DataTable GetEvents()
+        public DataTable GetEvents(bool publicOnly)
         {
             DataTable dt = new DataTable();
             string query = @"
@@ -2372,11 +2643,13 @@ namespace CompetitionTeamManager.Models
                     Event_Description,
                     TRY_CONVERT(DATE, CONCAT(Event_Date_Year, '-', Event_Date_Month, '-', Event_Date_Day)) AS Event_Date
                 FROM [EVENT]
+                WHERE (@PublicOnly = 0 OR IsVisible = 1)
                 ORDER BY Event_Date_Year ASC, Event_Date_Month ASC, Event_Date_Day ASC;";
             try
             {
                 _conn.Open();
                 using SqlCommand cmd = new SqlCommand(query, _conn);
+                cmd.Parameters.AddWithValue("@PublicOnly", publicOnly);
                 using SqlDataReader reader = cmd.ExecuteReader();
                 dt.Load(reader);
             }
@@ -2741,15 +3014,17 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
+
         public void Task_RequestAssistance(int taskId, int userId, string title, string description)
         {
+            // DUAA: Added UPDLOCK and HOLDLOCK to prevent duplicate Request_ID values during concurrent inserts.
             string query = @"
                 DECLARE @NextReqID INT;
                 SELECT @NextReqID = ISNULL(MAX(Request_ID), 0) + 1
                 FROM [ASSISTANCE_REQUEST] WITH (UPDLOCK, HOLDLOCK);
 
-                INSERT INTO [ASSISTANCE_REQUEST] (Request_ID, Title, Description, Status, feedback_date, UserID, Task_ID)
-                VALUES (@NextReqID, @Title, @Description, 'Pending', GETDATE(), @UserID, @TaskID);";
+        INSERT INTO [ASSISTANCE_REQUEST] (Request_ID, Title, Description, Status, feedback_date, UserID, Task_ID)
+        VALUES (@NextReqID, @Title, @Description, 'Pending', GETDATE(), @UserID, @TaskID);";
 
             try
             {
@@ -2774,7 +3049,8 @@ namespace CompetitionTeamManager.Models
                     _conn.Close();
             }
         }
-         public int Task_CreateDiscussion(int taskId, int userId, string title, string description)
+
+        public int Task_CreateDiscussion(int taskId, int userId, string title, string description)
 {
     int newPageId = 0;
     string query = @"

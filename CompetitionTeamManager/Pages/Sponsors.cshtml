@@ -1,0 +1,32 @@
+﻿@page
+@model CompetitionTeamManager.Pages.SponsorsModel
+@using System.Data
+@{
+    ViewData["Title"] = "Sponsors";
+}
+
+<div class="container py-5">
+    <h1>Sponsors</h1>
+
+    <table class="table table-striped mt-4">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Contribution</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (DataRow row in Model.Sponsors.Rows)
+            {
+                <tr>
+                    <td>@row["Sponsor_Name"]</td>
+                    <td>@row["Sponsor_Type"]</td>
+                    <td>@row["Sponsor_Description"]</td>
+                    <td>@row["Contract_Details"]</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,51 @@
+﻿@page
+@model CompetitionTeamManager.Pages.ManageUsersModel
+@using System.Data
+@{
+    ViewData["Title"] = "Manage Users";
+}
+
+<div class="container py-5">
+    <h1>Manage Users</h1>
+
+    @if (Model.Message != null)
+    {
+        <div class="alert alert-info">@Model.Message</div>
+    }
+
+    <form method="post" asp-page-handler="Create" class="card p-3 mb-4">
+        <input name="username" class="form-control mb-2" placeholder="Username" maxlength="50" required />
+        <input name="firstName" class="form-control mb-2" placeholder="First name" maxlength="50" required />
+        <input name="lastName" class="form-control mb-2" placeholder="Last name" maxlength="50" required />
+        <input name="email" type="email" class="form-control mb-2" placeholder="Email" maxlength="100" required />
+        <input name="password" type="password" class="form-control mb-2" placeholder="Password" maxlength="50" required />
+        <select name="isAdmin" class="form-select mb-2">
+            <option value="false">Member</option>
+            <option value="true">Admin</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Create user</button>
+    </form>
+
+    <table class="table table-striped">
+        <tr><th>Username</th><th>Name</th><th>Type</th><th>Active</th><th></th></tr>
+        @foreach (DataRow row in Model.Users.Rows)
+        {
+            bool active = row["IsActive"] != DBNull.Value && (bool)row["IsActive"];
+            <tr>
+                <td>@row["Username"]</td>
+                <td>@row["First_Name"] @row["Last_Name"]</td>
+                <td>@row["UserType"]</td>
+                <td>@(active ? "Yes" : "No")</td>
+                <td>
+                    <form method="post" asp-page-handler="SetActive">
+                        <input type="hidden" name="userId" value="@row["UserID"]" />
+                        <input type="hidden" name="isActive" value="@(active ? "false" : "true")" />
+                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                            @(active ? "Deactivate" : "Activate")
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </table>
+</div>

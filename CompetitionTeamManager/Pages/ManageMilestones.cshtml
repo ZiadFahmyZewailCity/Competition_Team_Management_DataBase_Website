@@ -1,0 +1,58 @@
+﻿@page
+@model CompetitionTeamManager.Pages.ManageMilestonesModel
+@using System.Data
+@{
+    ViewData["Title"] = "Manage Milestones";
+    string[] statuses = { "Pending", "In Progress", "Completed" };
+}
+
+<div class="container py-5">
+    <h1>Manage Milestones</h1>
+
+    <form method="post" asp-page-handler="Create" class="card p-3 mb-4">
+        <h5>New milestone</h5>
+        <input name="title" class="form-control mb-2" placeholder="Title" maxlength="500" required />
+        <select name="status" class="form-select mb-2">
+            @foreach (var s in statuses) { <option>@s</option> }
+        </select>
+        <input name="targetDate" type="date" class="form-control mb-2" />
+        <textarea name="description" class="form-control mb-2" placeholder="Description"></textarea>
+        <select name="timelineId" class="form-select mb-2">
+            <option value="0">No timeline</option>
+            @foreach (DataRow t in Model.Timelines.Rows)
+            {
+                <option value="@t["timeLine_ID"]">@t["title"]</option>
+            }
+        </select>
+        <select name="projectId" class="form-select mb-2">
+            <option value="0">No project</option>
+            @foreach (DataRow p in Model.Projects.Rows)
+            {
+                <option value="@p["Project_ID"]">@p["Project_Name"]</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-primary">Create</button>
+    </form>
+
+    @foreach (DataRow row in Model.Milestones.Rows)
+    {
+        string date = row["target_date"] == DBNull.Value ? "" : ((DateTime)row["target_date"]).ToString("yyyy-MM-dd");
+
+        <form method="post" asp-page-handler="Update" class="card p-3 mb-3">
+            <input type="hidden" name="id" value="@row["mileStone_ID"]" />
+            <input name="title" class="form-control mb-2" value="@row["title"]" maxlength="500" required />
+            <select name="status" class="form-select mb-2">
+                @foreach (var s in statuses)
+                {
+                    <option selected="@(row["status_"].ToString() == s)">@s</option>
+                }
+            </select>
+            <input name="targetDate" type="date" class="form-control mb-2" value="@date" />
+            <textarea name="description" class="form-control mb-2">@row["DESCRIPTION_"]</textarea>
+            <div>
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="submit" class="btn btn-outline-danger" asp-page-handler="Delete">Delete</button>
+            </div>
+        </form>
+    }
+</div>

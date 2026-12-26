@@ -26,6 +26,14 @@ Join_year INT,
 PRIMARY KEY (UserID)
 );
 
+/* User phone numbers */
+CREATE TABLE [USER_PHONE] (
+    UserID INT NOT NULL,
+    Phone VARCHAR(30) NOT NULL,
+    PRIMARY KEY (UserID, Phone),
+    FOREIGN KEY (UserID) REFERENCES [User](UserID)
+);
+
 
 
 /* Admin Table */
@@ -133,6 +141,7 @@ CREATE TABLE TASK (
 
 /* Document table */
 CREATE TABLE DOCUMENT (
+IsVisible BIT NOT NULL DEFAULT 1,
     Document_ID         INT PRIMARY KEY,
     Document_Filename   VARCHAR(255) NOT NULL,
     Document_FilePath   VARCHAR(500),
@@ -147,6 +156,7 @@ CREATE TABLE DOCUMENT (
 
 /* Event table */
 CREATE TABLE EVENT (
+IsVisible BIT NOT NULL DEFAULT 1,
     Event_ID          INT PRIMARY KEY,
     Event_Title       VARCHAR(150) NOT NULL,
     Event_Description TEXT,
