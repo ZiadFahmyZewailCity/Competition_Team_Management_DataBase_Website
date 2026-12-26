@@ -16,7 +16,6 @@ namespace CompetitionTeamManager.Pages
         public DataTable Events { get; set; } = new DataTable();
         public DataTable Milestones { get; set; } = new DataTable();
         public DataTable Tasks { get; set; } = new DataTable();
-
         //Id of timeline being displayed
         public int TimelineId { get; set; }
         //Role of user seeing the timeline
@@ -65,7 +64,7 @@ namespace CompetitionTeamManager.Pages
             {
                 Role = "Guest";
             }
-
+            
             var sessionUserId = HttpContext.Session.GetInt32("UserID");
             if (sessionUserId.HasValue)
             {

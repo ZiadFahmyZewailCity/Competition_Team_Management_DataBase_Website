@@ -2910,48 +2910,51 @@ public bool RemoveMemberFromSubteam(int subteamID, int memberID)
             return dt;
         }
 
-        public DataTable Task_GetSubmissions(int taskId)
-        {
-            DataTable dt = new DataTable();
-            string query = @"
-                SELECT
-                    D.Document_ID,
-                    D.Document_Filename,
-                    D.Document_FilePath,
-                    D.D_Upload_Date_Day,
-                    D.D_Upload_Date_Month,
-                    D.D_Upload_Date_Year,
-                    F.Feedback_ID,
-                    F.Comment,
-                    F.Rating,
-                    ISNULL(U.First_Name + ' ' + U.Last_Name, '') AS ReviewedBy
-                FROM [TASK_DOCUMENT] TD
-                JOIN [DOCUMENT] D ON TD.Document_ID = D.Document_ID
-                LEFT JOIN [FEEDBACK] F ON D.Document_ID = F.Document_ID
-                LEFT JOIN [User] U     ON F.UserID      = U.UserID
-                WHERE TD.Task_ID = @TaskID
-                ORDER BY D.Document_ID DESC;";
+       public DataTable Task_GetSubmissions(int taskId)
+{
+    DataTable dt = new DataTable();
+    string query = @"
+        SELECT
+            D.Document_ID,
+            D.Document_Filename,
+            D.Document_FilePath,
+            D.D_Upload_Date_Day,
+            D.D_Upload_Date_Month,
+            D.D_Upload_Date_Year,
+            ISNULL(UP.First_Name + ' ' + UP.Last_Name, '') AS UploaderName,
+            F.Feedback_ID,
+            F.Comment,
+            F.Rating,
+            ISNULL(U.First_Name + ' ' + U.Last_Name, '') AS ReviewedBy
+        FROM [TASK_DOCUMENT] TD
+        JOIN [DOCUMENT] D ON TD.Document_ID = D.Document_ID
+        LEFT JOIN [User] UP    ON D.User_ID     = UP.UserID
+        LEFT JOIN [FEEDBACK] F ON D.Document_ID = F.Document_ID
+        LEFT JOIN [User] U     ON F.UserID      = U.UserID
+        WHERE TD.Task_ID = @TaskID
+          AND D.Document_Type = 'Submission'
+        ORDER BY D.Document_ID DESC;";
 
-            try
-            {
-                _conn.Open();
-                using SqlCommand cmd = new SqlCommand(query, _conn);
-                cmd.Parameters.AddWithValue("@TaskID", taskId);
-                using SqlDataReader reader = cmd.ExecuteReader();
-                dt.Load(reader);
-            }
-            catch (SqlException ex)
-            {
-                Console.WriteLine("Database Error (Task_GetSubmissions): " + ex.Message);
-            }
-            finally
-            {
-                if (_conn.State == ConnectionState.Open)
-                    _conn.Close();
-            }
+    try
+    {
+        _conn.Open();
+        using SqlCommand cmd = new SqlCommand(query, _conn);
+        cmd.Parameters.AddWithValue("@TaskID", taskId);
+        using SqlDataReader reader = cmd.ExecuteReader();
+        dt.Load(reader);
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (Task_GetSubmissions): " + ex.Message);
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open)
+            _conn.Close();
+    }
 
-            return dt;
-        }
+    return dt;
+}
 
       public bool Task_SubmitDocument(int taskId, int userId, string fileName, string filePath)
 {
@@ -3296,9 +3299,10 @@ public bool RemoveMemberFromSubteam(int subteamID, int memberID)
 public bool TasksList_CreateTask(
     string title, string description, string deliverables, string priority,
     int dueDay, int dueMonth, int dueYear,
-    int projectId, int subteamId, int leadMemberId, List<int> assignedMemberIds)
+    int projectId, int subteamId, int leadMemberId, List<int> assignedMemberIds,
+    int? timelineId = null)
 {
-    try
+   try
     {
         _conn.Open();
         using SqlTransaction tx = _conn.BeginTransaction();
@@ -3312,14 +3316,14 @@ public bool TasksList_CreateTask(
                 Task_Status, Task_Priority,
                 T_Start_Date_Day, T_Start_Date_Month, T_Start_Date_Year,
                 T_Due_Date_Day, T_Due_Date_Month, T_Due_Date_Year,
-                Project_ID, Subteam_ID, Lead_Member_ID
+                Project_ID, Subteam_ID, Lead_Member_ID, Timeline_ID
             )
             VALUES (
                 @NextTaskID, @Title, @Description, @Deliverables,
                 'Pending', @Priority,
                 DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()),
                 @DueDay, @DueMonth, @DueYear,
-                @ProjectID, @SubteamID, @LeadMemberID
+                @ProjectID, @SubteamID, @LeadMemberID, @TimelineID
             );
 
             SELECT @NextTaskID;";
@@ -3337,6 +3341,7 @@ public bool TasksList_CreateTask(
             cmd.Parameters.AddWithValue("@ProjectID", projectId);
             cmd.Parameters.AddWithValue("@SubteamID", subteamId);
             cmd.Parameters.AddWithValue("@LeadMemberID", leadMemberId > 0 ? (object)leadMemberId : DBNull.Value);
+            cmd.Parameters.AddWithValue("@TimelineID", (timelineId.HasValue && timelineId.Value > 0) ? (object)timelineId.Value : DBNull.Value);
             newTaskId = Convert.ToInt32(cmd.ExecuteScalar());
         }
 
@@ -3359,7 +3364,7 @@ public bool TasksList_CreateTask(
 public bool TasksList_UpdateTask(
     int taskId, string title, string description, string deliverables,
     string priority, string status, int dueDay, int dueMonth, int dueYear,
-    List<int> assignedMemberIds)
+    List<int> assignedMemberIds, int? timelineId = null)
 {
     try
     {
@@ -3375,7 +3380,8 @@ public bool TasksList_UpdateTask(
                 Task_Status       = @Status,
                 T_Due_Date_Day    = @DueDay,
                 T_Due_Date_Month  = @DueMonth,
-                T_Due_Date_Year   = @DueYear
+                T_Due_Date_Year   = @DueYear,
+                Timeline_ID       = @TimelineID
             WHERE Task_ID = @TaskID;";
 
         int rows;
@@ -3390,6 +3396,7 @@ public bool TasksList_UpdateTask(
             cmd.Parameters.AddWithValue("@DueDay", dueDay);
             cmd.Parameters.AddWithValue("@DueMonth", dueMonth);
             cmd.Parameters.AddWithValue("@DueYear", dueYear);
+            cmd.Parameters.AddWithValue("@TimelineID", (timelineId.HasValue && timelineId.Value > 0) ? (object)timelineId.Value : DBNull.Value);
             rows = cmd.ExecuteNonQuery();
         }
 
@@ -3419,10 +3426,28 @@ public bool TasksList_DeleteTask(int taskId)
         using SqlTransaction tx = _conn.BeginTransaction();
 
         string query = @"
+            -- Save document IDs linked to this task before removing the link rows
+            DECLARE @OrphanDocs TABLE (Document_ID INT);
+            INSERT INTO @OrphanDocs (Document_ID)
+            SELECT Document_ID FROM [TASK_DOCUMENT] WHERE Task_ID = @TaskID;
+
             DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
             DELETE FROM [TASK_DOCUMENT]        WHERE Task_ID = @TaskID;
             DELETE FROM [ASSISTANCE_REQUEST]   WHERE Task_ID = @TaskID;
-            DELETE FROM [TASK]                 WHERE Task_ID = @TaskID;";
+            DELETE FROM [TASK]                 WHERE Task_ID = @TaskID;
+
+            -- Delete feedback and documents that are no longer linked to any task
+            DELETE FROM [FEEDBACK]
+            WHERE Document_ID IN (
+                SELECT Document_ID FROM @OrphanDocs
+                WHERE Document_ID NOT IN (SELECT Document_ID FROM [TASK_DOCUMENT])
+            );
+
+            DELETE FROM [DOCUMENT]
+            WHERE Document_ID IN (
+                SELECT Document_ID FROM @OrphanDocs
+                WHERE Document_ID NOT IN (SELECT Document_ID FROM [TASK_DOCUMENT])
+            );";
 
         using (var cmd = new SqlCommand(query, _conn, tx))
         {
@@ -3442,7 +3467,48 @@ public bool TasksList_DeleteTask(int taskId)
     {
         if (_conn.State == ConnectionState.Open) _conn.Close();
     }
-     }
-    
+}
+
+public DataTable sqlCommand_getTasksForTimeline(int timelineId)
+{
+    DataTable dt = new DataTable();
+    string query = @"
+        SELECT
+            T.Task_ID,
+            T.Task_Title,
+            T.Task_Status,
+            T.Task_Priority,
+            T.T_Due_Date_Day,
+            T.T_Due_Date_Month,
+            T.T_Due_Date_Year,
+            S.Subteam_Name
+        FROM [TASK] T
+        LEFT JOIN [SUBTEAM] S ON T.Subteam_ID = S.Subteam_ID
+        WHERE T.Timeline_ID = @TimelineID
+        ORDER BY
+            CASE WHEN T.T_Due_Date_Year IS NULL THEN 1 ELSE 0 END,
+            T.T_Due_Date_Year ASC,
+            T.T_Due_Date_Month ASC,
+            T.T_Due_Date_Day ASC;";
+
+    try
+    {
+        _conn.Open();
+        using SqlCommand cmd = new SqlCommand(query, _conn);
+        cmd.Parameters.AddWithValue("@TimelineID", timelineId);
+        using SqlDataReader reader = cmd.ExecuteReader();
+        dt.Load(reader);
+    }
+    catch (SqlException ex)
+    {
+        Console.WriteLine("Database Error (sqlCommand_getTasksForTimeline): " + ex.Message);
+    }
+    finally
+    {
+        if (_conn.State == ConnectionState.Open) _conn.Close();
+    }
+
+    return dt;
+}    
     }
 }
