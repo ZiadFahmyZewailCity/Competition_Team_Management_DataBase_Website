@@ -41,6 +41,16 @@ namespace CompetitionTeamManager.Pages
         [BindProperty]
         public int SelectedSubteamID { get; set; }
 
+        // Add Project End Date
+        [BindProperty]
+        public int EndDay { get; set; }
+        [BindProperty]
+        public int EndMonth { get; set; }
+        [BindProperty]
+        public int EndYear { get; set; }
+
+       
+
 
         // Edit Project Properties
 
@@ -67,6 +77,15 @@ namespace CompetitionTeamManager.Pages
 
         [BindProperty]
         public bool EditIsVisible { get; set; }
+
+        // Edit Project End Date
+        [BindProperty]
+        public int EditEndDay { get; set; }
+        [BindProperty]
+        public int EditEndMonth { get; set; }
+        [BindProperty]
+        public int EditEndYear { get; set; }
+        
 
 
         public SubteamLeadProjectsModel(DB_class db)
@@ -100,6 +119,9 @@ namespace CompetitionTeamManager.Pages
 
         // Add Project
 
+
+       
+
         public IActionResult OnPostAddProject()
         {
             int? userID = HttpContext.Session.GetInt32("UserID");
@@ -130,7 +152,10 @@ namespace CompetitionTeamManager.Pages
                 SelectedSubteamID <= 0 ||
                 StartDay < 1 || StartDay > 31 ||
                 StartMonth < 1 || StartMonth > 12 ||
-                (StartYear < 2000 || StartYear > 9999) ||
+                StartYear < 2000 || StartYear > 9999 ||
+                EndDay < 1 || EndDay > 31 ||
+                EndMonth < 1 || EndMonth > 12 ||
+                EndYear < 2000 || EndYear > 9999 ||
                 (ProjectStatus != "Planning" &&
                  ProjectStatus != "In Progress" &&
                  ProjectStatus != "Completed"))
@@ -145,6 +170,21 @@ namespace CompetitionTeamManager.Pages
                 return Page();
             }
 
+            if (EndDay > DateTime.DaysInMonth(EndYear, EndMonth))
+            {
+                PageMessage = "Invalid end date.";
+                return Page();
+            }
+
+            DateTime startDate = new DateTime(StartYear, StartMonth, StartDay);
+            DateTime endDate = new DateTime(EndYear, EndMonth, EndDay);
+
+            if (endDate < startDate)
+            {
+                PageMessage = "End date cannot be before start date.";
+                return Page();
+            }
+
             bool added = _db.AddProject(
                 SelectedSubteamID,
                 ProjectName.Trim(),
@@ -152,6 +192,9 @@ namespace CompetitionTeamManager.Pages
                 StartDay,
                 StartMonth,
                 StartYear,
+                EndDay,
+                EndMonth,
+                EndYear,
                 IsVisible
             );
 
@@ -163,6 +206,8 @@ namespace CompetitionTeamManager.Pages
             PageMessage = "Project could not be added.";
             return Page();
         }
+
+
 
 
         // Edit Project
@@ -196,11 +241,12 @@ namespace CompetitionTeamManager.Pages
                 EditProjectName.Trim().Length > 150 ||
                 EditProjectID <= 0 ||
                 EditSubteamID <= 0 ||
-                (EditStartYear < 2000 || EditStartYear > 9999) ||
-                EditStartMonth < 1 ||
-                EditStartMonth > 12 ||
-                EditStartDay < 1 ||
-                EditStartDay > 31)
+                EditStartYear < 2000 || EditStartYear > 9999 ||
+                EditStartMonth < 1 || EditStartMonth > 12 ||
+                EditStartDay < 1 || EditStartDay > 31 ||
+                EditEndYear < 2000 || EditEndYear > 9999 ||
+                EditEndMonth < 1 || EditEndMonth > 12 ||
+                EditEndDay < 1 || EditEndDay > 31)
             {
                 PageMessage = "Please enter valid project information.";
                 return Page();
@@ -209,6 +255,21 @@ namespace CompetitionTeamManager.Pages
             if (EditStartDay > DateTime.DaysInMonth(EditStartYear, EditStartMonth))
             {
                 PageMessage = "Invalid start date.";
+                return Page();
+            }
+
+            if (EditEndDay > DateTime.DaysInMonth(EditEndYear, EditEndMonth))
+            {
+                PageMessage = "Invalid end date.";
+                return Page();
+            }
+
+            DateTime startDate = new DateTime(EditStartYear, EditStartMonth, EditStartDay);
+            DateTime endDate = new DateTime(EditEndYear, EditEndMonth, EditEndDay);
+
+            if (endDate < startDate)
+            {
+                PageMessage = "End date cannot be before start date.";
                 return Page();
             }
 
@@ -228,6 +289,9 @@ namespace CompetitionTeamManager.Pages
                 EditStartDay,
                 EditStartMonth,
                 EditStartYear,
+                EditEndDay,
+                EditEndMonth,
+                EditEndYear,
                 EditIsVisible
             );
 
@@ -288,6 +352,47 @@ namespace CompetitionTeamManager.Pages
 
             PageMessage =
                 "Project could not be removed. It may be the last Subteam assigned to this project.";
+
+            return Page();
+        }
+
+
+        // Delete the entire project (Admin only)
+
+        public IActionResult OnPostDeleteProject(int projectId)
+        {
+            int? userID = HttpContext.Session.GetInt32("UserID");
+            string? role = HttpContext.Session.GetString("UserRole");
+
+            // Check whether the user is signed in
+            if (!userID.HasValue || string.IsNullOrEmpty(role))
+            {
+                return RedirectToPage();
+            }
+
+            // Only Admins can delete entire projects
+            if (!role.Equals("Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                return Forbid();
+            }
+
+            if (projectId <= 0)
+            {
+                PageMessage = "Invalid project information.";
+                LoadPageData(userID.Value, role);
+                return Page();
+            }
+
+            // Delete the project and its dependent records
+            bool deleted = _db.DeleteProject(projectId);
+
+            if (deleted)
+            {
+                return RedirectToPage();
+            }
+
+            LoadPageData(userID.Value, role);
+            PageMessage = "Project could not be deleted.";
 
             return Page();
         }

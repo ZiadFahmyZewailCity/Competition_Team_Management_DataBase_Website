@@ -396,6 +396,9 @@ SELECT
     P.P_Start_Date_Day,
     P.P_Start_Date_Month,
     P.P_Start_Date_Year,
+    P.P_End_Date_Day,
+    P.P_End_Date_Month,
+    P.P_End_Date_Year,
     P.Project_IsVisible,
     STRING_AGG(S.Subteam_Name, ', ') AS Subteam_Names
 FROM [PROJECT] P
@@ -410,6 +413,9 @@ GROUP BY
     P.P_Start_Date_Day,
     P.P_Start_Date_Month,
     P.P_Start_Date_Year,
+    P.P_End_Date_Day,
+    P.P_End_Date_Month,
+    P.P_End_Date_Year,
     P.Project_IsVisible
 ORDER BY
     P.P_Start_Date_Year DESC,
@@ -427,6 +433,9 @@ SELECT
     P.P_Start_Date_Day,
     P.P_Start_Date_Month,
     P.P_Start_Date_Year,
+    P.P_End_Date_Day,
+    P.P_End_Date_Month,
+    P.P_End_Date_Year,
     P.Project_IsVisible,
     S.Subteam_ID,
     S.Subteam_Name
@@ -451,6 +460,9 @@ SELECT
     P.P_Start_Date_Day,
     P.P_Start_Date_Month,
     P.P_Start_Date_Year,
+    P.P_End_Date_Day,
+    P.P_End_Date_Month,
+    P.P_End_Date_Year,
     P.Project_IsVisible,
     S.Subteam_ID,
     S.Subteam_Name
@@ -469,9 +481,6 @@ ORDER BY
 
 
 /* SQL Insert Query
-// Creates a new project with an auto-incremented ID and links it to a subteam
-
-// SQL Insert Query
 // Creates a new project with an auto-incremented ID and links it to a subteam.
 // The MAX+1 read and both inserts run in ONE transaction, so UPDLOCK/HOLDLOCK
 // keeps the lock until COMMIT and two users can't get the same Project_ID.
@@ -493,6 +502,9 @@ BEGIN TRY
         P_Start_Date_Day,
         P_Start_Date_Month,
         P_Start_Date_Year,
+        P_End_Date_Day,
+        P_End_Date_Month,
+        P_End_Date_Year,
         Project_IsVisible
     )
     VALUES
@@ -503,6 +515,9 @@ BEGIN TRY
         @Start_Day,
         @Start_Month,
         @Start_Year,
+        @End_Day,
+        @End_Month,
+        @End_Year,
         @IsVisible
     );
 
@@ -524,7 +539,7 @@ END CATCH;
 
 /*
 // SQL Update Query
-// Updates an existing project's details, start date, and visibility if linked to the specified subteam
+// Updates an existing project's details, start/end dates, and visibility if linked to the specified subteam
 */
 
 
@@ -543,6 +558,9 @@ BEGIN
         P_Start_Date_Day = @Start_Day,
         P_Start_Date_Month = @Start_Month,
         P_Start_Date_Year = @Start_Year,
+        P_End_Date_Day = @End_Day,
+        P_End_Date_Month = @End_Month,
+        P_End_Date_Year = @End_Year,
         Project_IsVisible = @IsVisible
     WHERE Project_ID = @Project_ID;
 
@@ -557,24 +575,78 @@ END;
 // SQL Delete Query
 // Unlinks a subteam from a project only if more than one subteam is assigned to that project
 */
-DECLARE @LinkCount INT;
+BEGIN TRY
+    BEGIN TRANSACTION;
 
-SELECT @LinkCount = COUNT(*)
-FROM [SUBTEAM_WORKS_ON_PROJECT]
-WHERE Project_ID = @Project_ID;
+    DECLARE @LinkCount INT;
+    DECLARE @RowsDeleted INT = 0;
 
-IF @LinkCount > 1
-BEGIN
+    SELECT @LinkCount = COUNT(*)
+    FROM [SUBTEAM_WORKS_ON_PROJECT] WITH (UPDLOCK, HOLDLOCK)
+    WHERE Project_ID = @Project_ID;
+
+    IF @LinkCount > 1
+    BEGIN
+        DELETE FROM [SUBTEAM_WORKS_ON_PROJECT]
+        WHERE Subteam_ID = @Subteam_ID
+          AND Project_ID = @Project_ID;
+
+        SET @RowsDeleted = @@ROWCOUNT;
+    END;
+
+    COMMIT TRANSACTION;
+
+    SELECT @RowsDeleted;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+
+/*
+// SQL Delete Query
+// Permanently deletes a project and its dependent task/relationship rows (Admin only)
+*/
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    DELETE FROM [MEMBER_WORKS_ON_TASK]
+    WHERE Task_ID IN (SELECT Task_ID FROM [TASK] WHERE Project_ID = @Project_ID);
+
+    DELETE FROM [TASK_DOCUMENT]
+    WHERE Task_ID IN (SELECT Task_ID FROM [TASK] WHERE Project_ID = @Project_ID);
+
+    DELETE FROM [ASSISTANCE_REQUEST]
+    WHERE Task_ID IN (SELECT Task_ID FROM [TASK] WHERE Project_ID = @Project_ID);
+
+    DELETE FROM [TASK]
+    WHERE Project_ID = @Project_ID;
+
     DELETE FROM [SUBTEAM_WORKS_ON_PROJECT]
-    WHERE Subteam_ID = @Subteam_ID
-      AND Project_ID = @Project_ID;
+    WHERE Project_ID = @Project_ID;
 
-    SELECT @@ROWCOUNT;
-END
-ELSE
-BEGIN
-    SELECT 0;
-END;
+    DELETE FROM [ATTACHED_TO]
+    WHERE Project_ID = @Project_ID;
+
+    DELETE FROM [MILESTONE_PROJECT]
+    WHERE Project_ID = @Project_ID;
+
+    DELETE FROM [PROJECT]
+    WHERE Project_ID = @Project_ID;
+
+    DECLARE @DeletedProjectRows INT = @@ROWCOUNT;
+
+    IF @DeletedProjectRows = 0
+        ROLLBACK TRANSACTION;
+    ELSE
+        COMMIT TRANSACTION;
+
+    SELECT @DeletedProjectRows;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
 
 
 // ****Tasks List & Task Details Pages****
