@@ -115,6 +115,18 @@
                   color: #2bb3c0;
               }
       }
+   
+}
+.scroll-window { max-height: 500px; overflow-y: auto; }
+.scroll-table-wrap { max-height: 520px; overflow: auto; }
+.scroll-table-wrap table { overflow: visible !important; }
+.scroll-table-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #f1f5f9 !important;
+    color: #334155 !important;
+}
   </style>
 </head>
 
@@ -239,7 +251,14 @@
 
   <!-- Main JS File -->
   <script src="~/assets/js/main.js"></script>
-
+  <script>
+  document.querySelectorAll("main table").forEach(function (table) {
+      var wrap = document.createElement("div");
+      wrap.className = "scroll-table-wrap";
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+  });
+</script>
   @await RenderSectionAsync("Scripts", required: false)
 
 </body>
