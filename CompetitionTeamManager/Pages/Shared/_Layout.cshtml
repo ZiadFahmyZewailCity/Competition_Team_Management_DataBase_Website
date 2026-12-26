@@ -34,9 +34,9 @@
   <link href="~/assets/css/main.css" rel="stylesheet">
   <style>
       :root {
-          --accent-color: #2bb3c0;
+          --accent-color: #0a6f8c;
           --eurus-primary: #2bb3c0;
-          --eurus-dark: #1b8f9b;
+          --eurus-dark: #0a6f8c;
           --eurus-light: #e6f6f8;
           --eurus-bg: #f8fafc;
           --eurus-border: #cbd5e1;
@@ -44,12 +44,12 @@
       }
 
       .hero-eurus {
-          background: linear-gradient(135deg, #2bb3c0, #1b8f9b);
-          color: #fff;
+          background: #2bb3c0;
+          color: #212529;
       }
 
           .hero-eurus h1, .hero-eurus p {
-              color: #fff;
+              color: #212529;
           }
 
       .card-eurus {
@@ -60,13 +60,13 @@
       .btn-eurus {
           background: #2bb3c0;
           border-color: #2bb3c0;
-          color: #fff;
+          color: #212529;
       }
 
           .btn-eurus:hover {
-              background: #1b8f9b;
-              border-color: #1b8f9b;
-              color: #fff;
+              background: #5cc9d3;
+              border-color: #5cc9d3;
+              color: #212529;
           }
 
       /* Shared card/table utility styles used by Projects & Subteams pages */
@@ -91,28 +91,94 @@
           border-bottom: 1px solid #e2e8f0;
       }
 
+      /* Table headers in the logo teal */
+      .main .table thead th,
+      .main .table tr:first-child > th {
+          background-color: #2bb3c0;
+          color: #212529;
+          border-color: #2bb3c0;
+      }
+
+      .main .table thead th .text-muted {
+          color: #212529 !important;
+      }
+
+      /* Slanted turbine blade before the page title */
+      .main :is(h1, h2):not(.hero-eurus *, .eurus-home *, .dashboard-box *, .signin-card *)::before,
+      .main .container > h3::before,
+      .main .wf-card > .border-bottom h3::before {
+          content: "";
+          display: inline-block;
+          width: 0.36em;
+          height: 0.75em;
+          margin-right: 0.4em;
+          background-color: #2bb3c0;
+          transform: skewX(-14deg);
+      }
+
+      /* Darker gray so outline buttons are readable */
+      .btn-outline-secondary {
+          --bs-btn-color: #565e64;
+      }
+
       .footer.dark-background {
           background-color: #2bb3c0;
+          --default-color: #212529;
+          --heading-color: #212529;
       }
+
+          .footer.dark-background .credits a {
+              color: #212529;
+              text-decoration: underline;
+          }
 
       @@media (min-width: 1200px) {
           .header .navmenu a, .header .navmenu a:focus {
-              color: #24343b;
+              color: #0a6f8c;
           }
 
               .header .navmenu a:hover, .header .navmenu li:hover > a {
-                  color: #ffffff;
+                  color: #212529;
+                  text-decoration: underline;
+                  text-decoration-color: #2bb3c0;
+                  text-decoration-thickness: 3px;
+                  text-underline-offset: 6px;
               }
 
           /* Keep dropdown links visible on their white menu background */
           .header .navmenu .dropdown ul a,
           .header .navmenu .dropdown ul a:focus {
-              color: #24343b;
+              color: #212529;
           }
 
               .header .navmenu .dropdown ul a:hover,
               .header .navmenu .dropdown ul li:hover > a {
-                  color: #2bb3c0;
+                  color: #0a6f8c;
+              }
+
+          /* Let the menu scroll sideways when the links do not fit */
+          .header .logo {
+              flex-shrink: 0;
+          }
+
+          .header .navmenu {
+              min-width: 0;
+              overflow-x: auto;
+              overflow-y: hidden;
+              scrollbar-width: thin;
+              scrollbar-color: #0a6f8c #e6f6f8;
+          }
+
+              .header .navmenu > ul {
+                  width: max-content;
+              }
+
+              /* Fixed position keeps the Explore list from being cut off by the scroll area */
+              .header .navmenu .dropdown > ul,
+              .header .navmenu .dropdown:hover > ul {
+                  position: fixed;
+                  top: auto;
+                  left: auto;
               }
       }
   </style>
@@ -120,7 +186,7 @@
 
 <body class="starter-page-page">
 
-    <header id="header" class="header d-flex align-items-center fixed-top" style="background-color: #2bb3c0; border-bottom: 3px solid #2bb3c0;">
+    <header id="header" class="header d-flex align-items-center fixed-top" style="background-color: #ffffff; border-bottom: 3px solid #2bb3c0;">
         <div class="container-fluid container-xl position-relative d-flex align-items-center justify-content-between">
             <a asp-page="/Index" class="logo d-flex align-items-center">
                 <img src="~/assets/img/logo.jpeg"

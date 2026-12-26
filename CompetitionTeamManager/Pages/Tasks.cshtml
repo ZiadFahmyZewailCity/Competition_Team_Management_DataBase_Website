@@ -17,7 +17,7 @@
     }
 
     .tasks-subtitle {
-        color: #777;
+        color: #475569;
         margin-bottom: 25px;
     }
 
@@ -37,7 +37,7 @@
 
     .stat-card h3 {
         font-size: 16px;
-        color: #777;
+        color: #475569;
     }
 
     .stat-card p {
@@ -124,7 +124,7 @@
     .dashboard-box .stat-card.overdue { border-top-color: #dc3545; }
 
     .stat-card.done p { color: #198754; }
-    .stat-card.left p { color: #c58a00; }
+    .stat-card.left p { color: #92400e; }
     .stat-card.overdue p { color: #dc3545; }
 
     .chart-row {
@@ -142,7 +142,7 @@
 
     .chart-card h3 {
         font-size: 16px;
-        color: #777;
+        color: #475569;
         margin-bottom: 15px;
     }
 
@@ -172,7 +172,7 @@
 
     .doughnut-center span {
         font-size: 13px;
-        color: #777;
+        color: #475569;
     }
 </style>
 
@@ -300,15 +300,15 @@
                     <td>
                         @if (task.Priority == "High")
                         {
-                            <span class="text-danger fw-bold">High</span>
+                            <span class="fw-bold" style="color: #b02a37;">High</span>
                         }
                         else if (task.Priority == "Medium")
                         {
-                            <span class="text-warning fw-bold">Medium</span>
+                            <span class="fw-bold" style="color: #92400e;">Medium</span>
                         }
                         else
                         {
-                            <span class="text-success fw-bold">Low</span>
+                            <span class="fw-bold" style="color: #146c43;">Low</span>
                         }
                     </td>
                     <td>

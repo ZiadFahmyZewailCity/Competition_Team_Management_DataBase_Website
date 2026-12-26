@@ -255,9 +255,13 @@ CREATE TABLE [ASSISTANCE_REQUEST]
     feedback_date DATE,
     Description VARCHAR(MAX),
     UserID INT NOT NULL,
+    Task_ID INT NOT NULL,
+    Response VARCHAR(MAX) NULL,
+    Response_Date DATE NULL,
 
     PRIMARY KEY (Request_ID),
-    FOREIGN KEY (UserID) REFERENCES [MEMBER](UserID)
+    FOREIGN KEY (UserID) REFERENCES [MEMBER](UserID),
+    FOREIGN KEY (Task_ID) REFERENCES [TASK](Task_ID)
 );
 
 

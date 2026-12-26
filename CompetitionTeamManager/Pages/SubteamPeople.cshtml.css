@@ -10,7 +10,7 @@ h2 {
 }
 
 .container p {
-    color: #777;
+    color: #475569;
     margin-bottom: 25px;
 }
 
@@ -44,7 +44,7 @@ h2 {
     }
 
 .btn-info {
-    color: white;
+    color: #212529;
 }
 
 .badge {
@@ -68,7 +68,7 @@ h2 {
 
     .stat-card h3 {
         font-size: 16px;
-        color: #777;
+        color: #475569;
     }
 
     .stat-card p {

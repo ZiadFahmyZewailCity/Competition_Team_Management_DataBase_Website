@@ -502,22 +502,8 @@ VALUES
     (17, 'Customs invoice format for bearings', 'Pending', '2026-11-24', 'Need university tax exemption letter for imported bearings.', 40, 12),
     (18, 'High-res team logo vector file', 'Resolved', '2026-11-23', 'Need SVG version of team crest for sponsor banner printing.', 41, 13),
     (19, 'Keyway broach tool availability', 'Pending', '2026-11-25', 'Checking if machine shop has 5mm metric keyway broach.', 4, 3),
-    (20, 'Backup LiPo battery safety storage bag', 'Resolved', '2026-11-24', 'Requesting fireproof charging bag for pitch servo battery.', 5, 14),
-    (6, 'STM32 CAN bus termination resistor value', 'Resolved', '2026-11-16', 'Confirming 120-ohm termination on both ends of mast bus.', 28, 7),
-    (7, '3-phase rectifier heatsink thermal paste', 'Pending', '2026-11-20', 'Requesting high-conductivity thermal pads from electronics stock.', 29, 19),
-    (8, 'Pitot tube differential sensor calibration', 'Resolved', '2026-11-17', 'Need reference manometer to verify zero-offset drift.', 30, 10),
-    (9, 'SolidWorks PDM vault check-in conflict', 'Resolved', '2026-11-18', 'Nacelle subassembly file locked by another user.', 31, 13),
-    (10, '915 MHz antenna SMA bulkhead adapter', 'Pending', '2026-11-21', 'Need right-angle SMA adapter to clear nacelle top hatch.', 32, 8),
-    (11, 'Instron tensile machine booking', 'Resolved', '2026-11-19', 'Requesting 2-hour slot in Materials Lab for coupon testing.', 33, 6),
-    (12, 'Gate driver bootstrap capacitor sizing', 'Pending', '2026-11-22', 'Verifying high-side MOSFET turn-on time at 100% duty cycle.', 34, 17),
-    (13, 'Weld inspection dye-penetrant kit', 'Resolved', '2026-11-20', 'Need NDT spray kit to inspect tower baseplate fillet welds.', 36, 6),
-    (14, 'Programmable DC load bank reservation', 'Pending', '2026-11-23', 'Testing dump-load switching transient at 48V 30A.', 37, 19),
-    (15, 'Torque transducer shaft coupling bore', 'Resolved', '2026-11-21', 'Need 12mm-to-15mm flexible beam coupling for dyno bench.', 38, 3),
-    (16, 'Grafana dashboard port forwarding', 'Resolved', '2026-11-22', 'Need local network port rule for live tunnel telemetry screen.', 39, 8),
-    (17, 'Customs invoice format for bearings', 'Pending', '2026-11-24', 'Need university tax exemption letter for imported bearings.', 40, 12),
-    (18, 'High-res team logo vector file', 'Resolved', '2026-11-23', 'Need SVG version of team crest for sponsor banner printing.', 41, 13),
-    (19, 'Keyway broach tool availability', 'Pending', '2026-11-25', 'Checking if machine shop has 5mm metric keyway broach.', 4, 3),
     (20, 'Backup LiPo battery safety storage bag', 'Resolved', '2026-11-24', 'Requesting fireproof charging bag for pitch servo battery.', 5, 14);
+
 
  -- ============================================================
    -- SECTION 4: MULTI-VALUED (1NF) TABLE

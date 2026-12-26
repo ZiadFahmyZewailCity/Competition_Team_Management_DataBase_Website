@@ -2149,17 +2149,15 @@ namespace CompetitionTeamManager.Models
             return dt;
         }
 
-
-    // returns milestones between two dates.
-    // OR target_date IS NULL keeps milestones that have no date (review fix).
+        // only Completed milestones, and the ones with no date come last (issue 23)
         public DataTable History_GetMilestones(DateTime startDate, DateTime endDate)
         {
             DataTable dt = new DataTable();
             string query = @"SELECT mileStone_ID, title, status_, target_date, DESCRIPTION_
                              FROM [MILESTONE]
-                             WHERE target_date BETWEEN @StartDate AND @EndDate
-                             OR target_date IS NULL
-                             ORDER BY target_date ASC";
+                             WHERE status_ = 'Completed'
+                             AND (target_date BETWEEN @StartDate AND @EndDate OR target_date IS NULL)
+                             ORDER BY CASE WHEN target_date IS NULL THEN 1 ELSE 0 END, target_date ASC";
             try
             {
                 _conn.Open();
