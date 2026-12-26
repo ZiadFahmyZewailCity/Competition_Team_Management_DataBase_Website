@@ -26,18 +26,18 @@
         padding: 45px 0;
     }
     .hero-eurus a {
-        color: #fff;
+        color: #212529;
     }
 
     .eurus-week-block {
-        border: 1px solid #d1e9ec;
+        border: 1px solid #cbd5e1;
         border-radius: 0.5rem;
         overflow: hidden;
         margin-bottom: 1.25rem;
     }
     .eurus-week-banner {
-        background-color: #24343b;
-        color: #ffffff;
+        background-color: #2bb3c0;
+        color: #212529;
         padding: 0.5rem 0.85rem;
         font-size: 0.85rem;
         font-weight: 600;
@@ -50,22 +50,22 @@
         margin-bottom: 0;
     }
     .eurus-schedule-table thead th {
-        background-color: #f0fafb;
-        color: #24343b;
+        background-color: #f0fafb !important;
+        color: #212529 !important;
         font-weight: 700;
         text-align: center;
-        border-bottom: 2px solid #2bb3c0;
+        border-bottom: 2px solid #2bb3c0 !important;
         border-right: 1px solid #e5eff0;
         padding: 0.6rem 0.25rem;
         font-size: 0.8rem;
     }
     .eurus-schedule-table thead th.weekend-col {
-        color: #6c8087;
-        background-color: #f7fbfc;
+        color: #475569 !important;
+        background-color: #f7fbfc !important;
     }
     .eurus-schedule-table thead th.today-col {
-        background-color: #d9f3f6;
-        color: #135d66;
+        background-color: #d9f3f6 !important;
+        color: #0b4f57 !important;
     }
     .eurus-schedule-table td {
         min-height: 110px;
@@ -81,8 +81,8 @@
     }
     .eurus-event-pill {
         background-color: #e4f7f9;
-        border-left: 3px solid #168d9a;
-        color: #1c2b30;
+        border-left: 3px solid #0a6f8c;
+        color: #212529;
         border-radius: 0.35rem;
         padding: 0.28rem 0.45rem;
         font-weight: 600;
@@ -94,7 +94,7 @@
     .eurus-event-pill small {
         display: block;
         font-weight: 500;
-        color: #136c76;
+        color: #0a6f8c;
     }
     .eurus-task-pill {
         background-color: #fff6e5;
@@ -111,7 +111,7 @@
     .eurus-task-pill small {
         display: block;
         font-weight: 500;
-        color: #9a5204;
+        color: #92400e;
     }
     .eurus-task-pill a {
         color: inherit;
@@ -125,13 +125,13 @@
 <!-- EURUS Top Banner -->
 <section class="hero-eurus">
     <div class="container">
-        <a asp-page="/Timelines" class="text-decoration-none d-inline-flex align-items-center gap-1 small opacity-75 mb-2">
+        <a asp-page="/Timelines" class="text-decoration-none d-inline-flex align-items-center gap-1 small mb-2">
             <i class="bi bi-arrow-left"></i> Back to Timelines
         </a>
         <h1 class="fw-bold mb-1">@timelineTitle</h1>
         @if (!string.IsNullOrWhiteSpace(timelineDescription))
         {
-            <p class="mb-0 opacity-75">@timelineDescription</p>
+            <p class="mb-0">@timelineDescription</p>
         }
     </div>
 </section>
@@ -145,8 +145,8 @@
                 <div class="card card-eurus shadow-sm p-4">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
-                            <h5 class="fw-bold mb-0" style="color: #24343b;">
-                                <i class="bi bi-calendar3 me-2" style="color: #168d9a;"></i>Schedule
+                            <h5 class="fw-bold mb-0" style="color: #212529;">
+                                <i class="bi bi-calendar3 me-2" style="color: #0a6f8c;"></i>Schedule
                             </h5>
                             <div class="small text-muted">
                                 Showing @rangeStart.ToString("ddd dd MMM yyyy") &ndash; @rangeEnd.ToString("ddd dd MMM yyyy")
@@ -195,7 +195,7 @@
                     </div>
 
                     <div class="d-flex align-items-center gap-3 small text-muted mb-3">
-                        <span><span class="d-inline-block rounded-1 me-1" style="width:10px;height:10px;background:#168d9a;"></span>Event</span>
+                        <span><span class="d-inline-block rounded-1 me-1" style="width:10px;height:10px;background:#0a6f8c;"></span>Event</span>
                         <span><span class="d-inline-block rounded-1 me-1" style="width:10px;height:10px;background:#d97706;"></span>Task Deadline</span>
                     </div>
 
@@ -207,7 +207,7 @@
                         <div class="eurus-week-block">
                             <div class="eurus-week-banner">
                                 <span>Week of @thisWeekStart.ToString("ddd dd MMM") &ndash; @thisWeekEnd.ToString("ddd dd MMM yyyy")</span>
-                                <span class="opacity-75 small">Week @(w + 1) of @Model.WeeksToShow</span>
+                                <span class="small">Week @(w + 1) of @Model.WeeksToShow</span>
                             </div>
 
                             <div class="table-responsive">
@@ -259,7 +259,7 @@
                                                             <div class="eurus-task-pill" title="@Convert.ToString(t["Task_Description"])">
                                                                 @if (Model.Role != "Guest")
                                                                 {
-                                                                    <a asp-page="/Task" asp-route-id="@tId">@tTitle</a>
+                                                                    <a asp-page="/Task" asp-route-TaskId="@tId">@tTitle</a>
                                                                 }
                                                                 else
                                                                 {
@@ -283,14 +283,14 @@
             <!-- RIGHT: Upcoming Milestones, Task Deadlines & Events Sidebar -->
             <div class="col-lg-4">
                 <div class="card card-eurus shadow-sm p-4 scroll-window">
-                    <h5 class="fw-bold mb-3" style="color: #24343b;">
-                        <i class="bi bi-flag-fill me-2" style="color: #168d9a;"></i>Upcoming
+                    <h5 class="fw-bold mb-3" style="color: #212529;">
+                        <i class="bi bi-flag-fill me-2" style="color: #0a6f8c;"></i>Upcoming
                     </h5>
 
                     <!-- Linked Milestones -->
                     @if (Model.Milestones.Rows.Count > 0)
                     {
-                        <div class="small text-uppercase fw-bold mb-2" style="color: #136c76;">Milestones</div>
+                        <div class="small text-uppercase fw-bold mb-2" style="color: #0a6f8c;">Milestones</div>
                         @foreach (DataRow m in Model.Milestones.Rows)
                         {
                             string mTitle = Convert.ToString(m["title"]) ?? "";
@@ -303,8 +303,8 @@
 
                             <div class="border-bottom pb-2 mb-3">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
-                                    <span class="fw-semibold small" style="color: #24343b;">@mTitle</span>
-                                    <span class="badge text-white" style="background-color: #136c76; font-size: 0.7rem;">@mStatus</span>
+                                    <span class="fw-semibold small" style="color: #212529;">@mTitle</span>
+                                    <span class="badge text-white" style="background-color: #0a6f8c; font-size: 0.7rem;">@mStatus</span>
                                 </div>
                                 @if (!string.IsNullOrEmpty(mDate))
                                 {
@@ -319,7 +319,7 @@
                     <!-- Linked Task Deadlines -->
                     @if (Model.Tasks.Rows.Count > 0)
                     {
-                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #9a5204;">Task Deadlines</div>
+                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #92400e;">Task Deadlines</div>
                         @foreach (DataRow t in Model.Tasks.Rows)
                         {
                             int tId = Convert.ToInt32(t["Task_ID"]);
@@ -334,11 +334,11 @@
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     @if (Model.Role != "Guest")
                                     {
-                                        <a asp-page="/Task" asp-route-id="@tId" class="fw-semibold small text-decoration-none" style="color: #24343b;">@tTitle</a>
+                                        <a asp-page="/Task" asp-route-TaskId="@tId" class="fw-semibold small text-decoration-none" style="color: #212529;">@tTitle</a>
                                     }
                                     else
                                     {
-                                        <span class="fw-semibold small" style="color: #24343b;">@tTitle</span>
+                                        <span class="fw-semibold small" style="color: #212529;">@tTitle</span>
                                     }
                                     <span class="badge text-white" style="background-color: #b45309; font-size: 0.7rem;">@tStatus</span>
                                 </div>
@@ -356,7 +356,7 @@
                     <!-- Linked Events -->
                     @if (Model.Events.Rows.Count > 0)
                     {
-                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #136c76;">Scheduled Events</div>
+                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #0a6f8c;">Scheduled Events</div>
                         @foreach (DataRow ev in Model.Events.Rows)
                         {
                             int eventId = Convert.ToInt32(ev["Event_ID"]);
@@ -366,7 +366,7 @@
 
                             <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
                                 <div>
-                                    <div class="fw-semibold small" style="color: #24343b;">@evTitle</div>
+                                    <div class="fw-semibold small" style="color: #212529;">@evTitle</div>
                                     <div class="text-muted" style="font-size: 0.75rem;">
                                         <i class="bi bi-calendar-event me-1"></i>@evDate
                                     </div>
