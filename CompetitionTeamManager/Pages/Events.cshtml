@@ -35,7 +35,7 @@
                                         @foreach (System.Data.DataRow e in Model.AllEvents.Rows)
                                         {
                                             if (e["Event_Date"] != DBNull.Value && ((DateTime)e["Event_Date"]).Date == day)                                            {
-                                                <div class="small p-1 mb-1 rounded text-white"
+                                                <div class="small p-1 mb-1 rounded text-dark"
                                                      style="background-color:#2bb3c0;">@e["Event_Title"]</div>
                                             }
                                         }
