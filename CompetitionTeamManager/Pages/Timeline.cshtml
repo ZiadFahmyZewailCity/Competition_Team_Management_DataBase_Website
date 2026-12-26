@@ -1,4 +1,4 @@
-﻿@page
+@page
 @using System.Data
 @model CompetitionTeamManager.Pages.TimelineModel
 @{
@@ -13,33 +13,12 @@
         timelineDescription = Convert.ToString(Model.TimelineInfo.Rows[0]["DESCRIPTION_"]) ?? "";
     }
 
-    // Group events by DayOfWeek (0 = Sunday ... 6 = Saturday)
-    var eventsByDay = new List<DataRow>[7];
-    for (int d = 0; d < 7; d++)
-    {
-        eventsByDay[d] = new List<DataRow>();
-    }
-
-    foreach (DataRow ev in Model.Events.Rows)
-    {
-        int y = Convert.ToInt32(ev["Event_Date_Year"]);
-        int m = Convert.ToInt32(ev["Event_Date_Month"]);
-        int day = Convert.ToInt32(ev["Event_Date_Day"]);
-
-        try
-        {
-            DateTime eventDate = new DateTime(y, m, day);
-            int dayIndex = (int)eventDate.DayOfWeek;
-            eventsByDay[dayIndex].Add(ev);
-        }
-        catch
-        {
-            eventsByDay[0].Add(ev);
-        }
-    }
-
-    string[] timeSlots = { "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00" };
-    string[] dayNames = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+    DateTime rangeStart = Model.WeekStart;
+    DateTime rangeEnd = Model.WeekStart.AddDays(Model.WeeksToShow * 7 - 1);
+    string prevWeekStr = Model.WeekStart.AddDays(-7 * Model.WeeksToShow).ToString("yyyy-MM-dd");
+    string nextWeekStr = Model.WeekStart.AddDays(7 * Model.WeeksToShow).ToString("yyyy-MM-dd");
+    string todayWeekStr = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek).ToString("yyyy-MM-dd");
+    string currentWeekStr = Model.WeekStart.ToString("yyyy-MM-dd");
 }
 
 <style>
@@ -50,10 +29,21 @@
         color: #fff;
     }
 
-    .eurus-schedule-wrap {
+    .eurus-week-block {
         border: 1px solid #d1e9ec;
         border-radius: 0.5rem;
         overflow: hidden;
+        margin-bottom: 1.25rem;
+    }
+    .eurus-week-banner {
+        background-color: #24343b;
+        color: #ffffff;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
     }
     .eurus-schedule-table {
         table-layout: fixed;
@@ -66,42 +56,69 @@
         text-align: center;
         border-bottom: 2px solid #2bb3c0;
         border-right: 1px solid #e5eff0;
-        padding: 0.75rem 0.25rem;
+        padding: 0.6rem 0.25rem;
+        font-size: 0.8rem;
     }
     .eurus-schedule-table thead th.weekend-col {
-        color: #8fa3aa;
+        color: #6c8087;
+        background-color: #f7fbfc;
+    }
+    .eurus-schedule-table thead th.today-col {
+        background-color: #d9f3f6;
+        color: #135d66;
     }
     .eurus-schedule-table td {
-        height: 54px;
+        min-height: 110px;
+        height: 115px;
         vertical-align: top;
         border-right: 1px solid #eef4f5;
         border-bottom: 1px solid #eef4f5;
-        padding: 0.35rem;
-        font-size: 0.8rem;
+        padding: 0.4rem;
+        font-size: 0.78rem;
     }
-    .eurus-time-col {
-        width: 72px;
-        text-align: center;
-        color: #5c7078;
-        font-size: 0.75rem;
-        font-weight: 600;
-        background-color: #f8fcfc;
-        vertical-align: middle !important;
+    .eurus-schedule-table td.today-cell {
+        background-color: #f3fcfd;
     }
     .eurus-event-pill {
         background-color: #e4f7f9;
-        border-left: 3px solid #2bb3c0;
-        color: #24343b;
+        border-left: 3px solid #168d9a;
+        color: #1c2b30;
         border-radius: 0.35rem;
-        padding: 0.25rem 0.45rem;
+        padding: 0.28rem 0.45rem;
         font-weight: 600;
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         line-height: 1.25;
+        margin-bottom: 0.35rem;
+        word-wrap: break-word;
     }
     .eurus-event-pill small {
         display: block;
         font-weight: 500;
-        color: #1b8f9b;
+        color: #136c76;
+    }
+    .eurus-task-pill {
+        background-color: #fff6e5;
+        border-left: 3px solid #d97706;
+        color: #3d2807;
+        border-radius: 0.35rem;
+        padding: 0.28rem 0.45rem;
+        font-weight: 600;
+        font-size: 0.74rem;
+        line-height: 1.25;
+        margin-bottom: 0.35rem;
+        word-wrap: break-word;
+    }
+    .eurus-task-pill small {
+        display: block;
+        font-weight: 500;
+        color: #9a5204;
+    }
+    .eurus-task-pill a {
+        color: inherit;
+        text-decoration: none;
+    }
+    .eurus-task-pill a:hover {
+        text-decoration: underline;
     }
 </style>
 
@@ -123,65 +140,157 @@
 <section class="section py-5">
     <div class="container">
         <div class="row g-4">
-            <!-- LEFT: Weekly Schedule Grid (Sun - Sat, 09:00 - 16:00) -->
+            <!-- LEFT: Multi-Week Schedule Grid -->
             <div class="col-lg-8">
                 <div class="card card-eurus shadow-sm p-4">
-                    <h5 class="fw-bold mb-3" style="color: #24343b;">
-                        <i class="bi bi-calendar3 me-2" style="color: #2bb3c0;"></i>Weekly Schedule
-                    </h5>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-0" style="color: #24343b;">
+                                <i class="bi bi-calendar3 me-2" style="color: #168d9a;"></i>Schedule
+                            </h5>
+                            <div class="small text-muted">
+                                Showing @rangeStart.ToString("ddd dd MMM yyyy") &ndash; @rangeEnd.ToString("ddd dd MMM yyyy")
+                            </div>
+                        </div>
 
-                    <div class="eurus-schedule-wrap table-responsive">
-                        <table class="table eurus-schedule-table">
-                            <thead>
-                                <tr>
-                                    <th class="eurus-time-col">TIME</th>
-                                    @for (int d = 0; d < 7; d++)
-                                    {
-                                        bool isWeekend = (d == 5 || d == 6);
-                                        <th class="@(isWeekend ? "weekend-col" : "")">@dayNames[d]</th>
-                                    }
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for (int slot = 0; slot < timeSlots.Length; slot++)
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Navigate weeks">
+                                <a class="btn btn-outline-secondary"
+                                   asp-page="/Timeline"
+                                   asp-route-id="@Model.TimelineId"
+                                   asp-route-weekStart="@prevWeekStr"
+                                   asp-route-weeks="@Model.WeeksToShow">
+                                    <i class="bi bi-chevron-left"></i> Prev
+                                </a>
+                                <a class="btn btn-outline-secondary"
+                                   asp-page="/Timeline"
+                                   asp-route-id="@Model.TimelineId"
+                                   asp-route-weekStart="@todayWeekStr"
+                                   asp-route-weeks="@Model.WeeksToShow">
+                                    Today
+                                </a>
+                                <a class="btn btn-outline-secondary"
+                                   asp-page="/Timeline"
+                                   asp-route-id="@Model.TimelineId"
+                                   asp-route-weekStart="@nextWeekStr"
+                                   asp-route-weeks="@Model.WeeksToShow">
+                                    Next <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </div>
+
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Weeks to display">
+                                @foreach (int wCount in new[] { 1, 2, 4 })
                                 {
-                                    <tr>
-                                        <td class="eurus-time-col">@timeSlots[slot]</td>
-                                        @for (int d = 0; d < 7; d++)
-                                        {
-                                            <td>
-                                                @if (slot < eventsByDay[d].Count)
-                                                {
-                                                    DataRow ev = eventsByDay[d][slot];
-                                                    string evTitle = Convert.ToString(ev["Event_Title"]) ?? "Event";
-                                                    string evDateText = $"{ev["Event_Date_Day"]}/{ev["Event_Date_Month"]}/{ev["Event_Date_Year"]}";
-
-                                                    <div class="eurus-event-pill" title="@Convert.ToString(ev["Event_Description"])">
-                                                        @evTitle
-                                                        <small>@evDateText</small>
-                                                    </div>
-                                                }
-                                            </td>
-                                        }
-                                    </tr>
+                                    bool active = Model.WeeksToShow == wCount;
+                                    <a class="btn @(active ? "btn-dark" : "btn-outline-secondary")"
+                                       asp-page="/Timeline"
+                                       asp-route-id="@Model.TimelineId"
+                                       asp-route-weekStart="@currentWeekStr"
+                                       asp-route-weeks="@wCount">
+                                        @(wCount)w
+                                    </a>
                                 }
-                            </tbody>
-                        </table>
+                            </div>
+                        </div>
                     </div>
+
+                    <div class="d-flex align-items-center gap-3 small text-muted mb-3">
+                        <span><span class="d-inline-block rounded-1 me-1" style="width:10px;height:10px;background:#168d9a;"></span>Event</span>
+                        <span><span class="d-inline-block rounded-1 me-1" style="width:10px;height:10px;background:#d97706;"></span>Task Deadline</span>
+                    </div>
+
+                    @for (int w = 0; w < Model.WeeksToShow; w++)
+                    {
+                        DateTime thisWeekStart = Model.WeekStart.AddDays(w * 7);
+                        DateTime thisWeekEnd = thisWeekStart.AddDays(6);
+
+                        <div class="eurus-week-block">
+                            <div class="eurus-week-banner">
+                                <span>Week of @thisWeekStart.ToString("ddd dd MMM") &ndash; @thisWeekEnd.ToString("ddd dd MMM yyyy")</span>
+                                <span class="opacity-75 small">Week @(w + 1) of @Model.WeeksToShow</span>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table eurus-schedule-table">
+                                    <thead>
+                                        <tr>
+                                            @for (int d = 0; d < 7; d++)
+                                            {
+                                                DateTime cellDate = thisWeekStart.AddDays(d);
+                                                bool isWeekend = (d == 5 || d == 6);
+                                                bool isToday = (cellDate.Date == DateTime.Today);
+                                                string thClass = isToday ? "today-col" : (isWeekend ? "weekend-col" : "");
+                                                <th class="@thClass">
+                                                    <div>@cellDate.ToString("ddd")</div>
+                                                    <div class="small fw-normal">@cellDate.ToString("dd/MM")</div>
+                                                </th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            @for (int d = 0; d < 7; d++)
+                                            {
+                                                DateTime cellDate = thisWeekStart.AddDays(d).Date;
+                                                bool isToday = (cellDate == DateTime.Today);
+                                                bool hasEvents = Model.EventsByDate.TryGetValue(cellDate, out var dayEvents);
+                                                bool hasTasks = Model.TasksByDate.TryGetValue(cellDate, out var dayTasks);
+
+                                                <td class="@(isToday ? "today-cell" : "")">
+                                                    @if (hasEvents && dayEvents != null)
+                                                    {
+                                                        @foreach (DataRow ev in dayEvents)
+                                                        {
+                                                            string evTitle = Convert.ToString(ev["Event_Title"]) ?? "Event";
+                                                            <div class="eurus-event-pill" title="@Convert.ToString(ev["Event_Description"])">
+                                                                @evTitle
+                                                                <small><i class="bi bi-calendar-event me-1"></i>Event</small>
+                                                            </div>
+                                                        }
+                                                    }
+
+                                                    @if (hasTasks && dayTasks != null)
+                                                    {
+                                                        @foreach (DataRow t in dayTasks)
+                                                        {
+                                                            int tId = Convert.ToInt32(t["Task_ID"]);
+                                                            string tTitle = Convert.ToString(t["Task_Title"]) ?? "Task";
+                                                            string tStatus = Convert.ToString(t["Task_Status"]) ?? "";
+                                                            <div class="eurus-task-pill" title="@Convert.ToString(t["Task_Description"])">
+                                                                @if (Model.Role != "Guest")
+                                                                {
+                                                                    <a asp-page="/Task" asp-route-id="@tId">@tTitle</a>
+                                                                }
+                                                                else
+                                                                {
+                                                                    @tTitle
+                                                                }
+                                                                <small><i class="bi bi-check2-square me-1"></i>Due (@tStatus)</small>
+                                                            </div>
+                                                        }
+                                                    }
+                                                </td>
+                                            }
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
 
-            <!-- RIGHT: Upcoming Milestones & Events Sidebar -->
+            <!-- RIGHT: Upcoming Milestones, Task Deadlines & Events Sidebar -->
             <div class="col-lg-4">
-                <div class="card card-eurus shadow-sm p-4">
+                <div class="card card-eurus shadow-sm p-4 scroll-window">
                     <h5 class="fw-bold mb-3" style="color: #24343b;">
-                        <i class="bi bi-flag-fill me-2" style="color: #2bb3c0;"></i>Upcoming
+                        <i class="bi bi-flag-fill me-2" style="color: #168d9a;"></i>Upcoming
                     </h5>
 
                     <!-- Linked Milestones -->
                     @if (Model.Milestones.Rows.Count > 0)
                     {
-                        <div class="small text-uppercase fw-bold mb-2" style="color: #1b8f9b;">Milestones</div>
+                        <div class="small text-uppercase fw-bold mb-2" style="color: #136c76;">Milestones</div>
                         @foreach (DataRow m in Model.Milestones.Rows)
                         {
                             string mTitle = Convert.ToString(m["title"]) ?? "";
@@ -195,7 +304,7 @@
                             <div class="border-bottom pb-2 mb-3">
                                 <div class="d-flex justify-content-between align-items-start gap-2">
                                     <span class="fw-semibold small" style="color: #24343b;">@mTitle</span>
-                                    <span class="badge text-white" style="background-color: #2bb3c0; font-size: 0.7rem;">@mStatus</span>
+                                    <span class="badge text-white" style="background-color: #136c76; font-size: 0.7rem;">@mStatus</span>
                                 </div>
                                 @if (!string.IsNullOrEmpty(mDate))
                                 {
@@ -207,10 +316,47 @@
                         }
                     }
 
+                    <!-- Linked Task Deadlines -->
+                    @if (Model.Tasks.Rows.Count > 0)
+                    {
+                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #9a5204;">Task Deadlines</div>
+                        @foreach (DataRow t in Model.Tasks.Rows)
+                        {
+                            int tId = Convert.ToInt32(t["Task_ID"]);
+                            string tTitle = Convert.ToString(t["Task_Title"]) ?? "";
+                            string tStatus = Convert.ToString(t["Task_Status"]) ?? "";
+                            string tSubteam = t["Subteam_Name"] != DBNull.Value ? Convert.ToString(t["Subteam_Name"]) ?? "" : "";
+                            string tDue = (t["T_Due_Date_Day"] != DBNull.Value && t["T_Due_Date_Month"] != DBNull.Value && t["T_Due_Date_Year"] != DBNull.Value)
+                                ? $"{t["T_Due_Date_Day"]}/{t["T_Due_Date_Month"]}/{t["T_Due_Date_Year"]}"
+                                : "No due date";
+
+                            <div class="border-bottom pb-2 mb-3">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    @if (Model.Role != "Guest")
+                                    {
+                                        <a asp-page="/Task" asp-route-id="@tId" class="fw-semibold small text-decoration-none" style="color: #24343b;">@tTitle</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="fw-semibold small" style="color: #24343b;">@tTitle</span>
+                                    }
+                                    <span class="badge text-white" style="background-color: #b45309; font-size: 0.7rem;">@tStatus</span>
+                                </div>
+                                <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-calendar-check me-1"></i>Due: @tDue
+                                    @if (!string.IsNullOrEmpty(tSubteam))
+                                    {
+                                        <span> &middot; @tSubteam</span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+
                     <!-- Linked Events -->
                     @if (Model.Events.Rows.Count > 0)
                     {
-                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #1b8f9b;">Scheduled Events</div>
+                        <div class="small text-uppercase fw-bold mt-2 mb-2" style="color: #136c76;">Scheduled Events</div>
                         @foreach (DataRow ev in Model.Events.Rows)
                         {
                             int eventId = Convert.ToInt32(ev["Event_ID"]);
@@ -235,6 +381,8 @@
                                     <form method="post" asp-page-handler="DeleteEvent" onsubmit="return confirm('Remove this event?');">
                                         <input type="hidden" name="id" value="@Model.TimelineId" />
                                         <input type="hidden" name="eventId" value="@eventId" />
+                                        <input type="hidden" name="weekStart" value="@currentWeekStr" />
+                                        <input type="hidden" name="weeks" value="@Model.WeeksToShow" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger border-0 py-0 px-1" title="Remove Event">
                                             <i class="bi bi-trash"></i>
                                         </button>

@@ -47,7 +47,7 @@
         transition: color 0.2s ease;
     }
     .eurus-timeline-link:hover {
-        color: #2bb3c0;
+        color: #0a6f8c;
     }
 </style>
 
@@ -57,7 +57,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
                 <h1 class="fw-bold mb-1">Timelines</h1>
-                <p class="mb-0 opacity-75">Track competition schedules, team deadlines, and upcoming milestones.</p>
+                <p class="mb-0">Track competition schedules, team deadlines, and upcoming milestones.</p>
             </div>
 
             <div class="d-flex align-items-center gap-2">
@@ -68,7 +68,7 @@
                             class="btn btn-light fw-semibold text-dark d-inline-flex align-items-center gap-2"
                             data-bs-toggle="modal"
                             data-bs-target="#addModal">
-                        <i class="bi bi-plus-circle-fill" style="color: #2bb3c0;"></i>
+                        <i class="bi bi-plus-circle-fill" style="color: #0a6f8c;"></i>
                         Add Timeline / Event
                     </button>
                 }
@@ -103,13 +103,13 @@
             @if (Model.Timelines.Rows.Count == 0)
             {
                 <div class="text-center py-4 text-muted">
-                    <i class="bi bi-calendar-x fs-2 d-block mb-2" style="color: #2bb3c0;"></i>
+                    <i class="bi bi-calendar-x fs-2 d-block mb-2" style="color: #0a6f8c;"></i>
                     No timelines available right now.
                 </div>
             }
             else
             {
-                <div class="row g-4">
+                <div class="row g-4 scroll-window">
                     @foreach (DataRow row in Model.Timelines.Rows)
                     {
                         int timelineId = Convert.ToInt32(row["timeLine_ID"]);
@@ -133,7 +133,7 @@
                                         </a>
                                         @if (canManage && !isVisible)
                                         {
-                                            <span class="badge bg-secondary-subtle text-secondary border">Internal</span>
+                                            <span class="badge bg-secondary-subtle text-dark border">Internal</span>
                                         }
                                     </div>
 
@@ -188,9 +188,9 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <form method="post" asp-page-handler="Add">
-                    <div class="modal-header text-white" style="background-color: #2bb3c0;">
-                        <h5 class="modal-title fw-semibold text-white">Add New Item</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="modal-header" style="background-color: #2bb3c0; color: #212529;">
+                        <h5 class="modal-title fw-semibold text-dark">Add New Item</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-4">
                         <div class="mb-3">
@@ -245,9 +245,9 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <form method="post" asp-page-handler="Edit">
-                    <div class="modal-header text-white" style="background-color: #2bb3c0;">
-                        <h5 class="modal-title fw-semibold text-white">Edit Timeline</h5>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="modal-header" style="background-color: #2bb3c0; color: #212529;">
+                        <h5 class="modal-title fw-semibold text-dark">Edit Timeline</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-4">
                         <input asp-for="TargetTimelineId" type="hidden" id="editTimelineId" />

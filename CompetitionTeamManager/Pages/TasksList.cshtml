@@ -24,7 +24,7 @@
     }
 
     .lead-subtitle {
-        color: #777;
+        color: #475569;
         margin-bottom: 25px;
     }
 
@@ -44,7 +44,7 @@
 
     .stat-card h3 {
         font-size: 16px;
-        color: #777;
+        color: #475569;
     }
 
     .stat-card p {
@@ -184,15 +184,15 @@
                     <td>
                         @if (task.Priority == "High")
                         {
-                            <span class="text-danger fw-bold">High</span>
+                            <span class="fw-bold" style="color: #b02a37;">High</span>
                         }
                         else if (task.Priority == "Medium")
                         {
-                            <span class="text-warning fw-bold">Medium</span>
+                            <span class="fw-bold" style="color: #92400e;">Medium</span>
                         }
                         else
                         {
-                            <span class="text-success fw-bold">Low</span>
+                            <span class="fw-bold" style="color: #146c43;">Low</span>
                         }
                     </td>
                     <td>
@@ -210,7 +210,7 @@
                         }
                     </td>
                     <td class="d-flex gap-1">
-                        <a href="/Task?TaskId=@task.TaskID" class="btn btn-sm btn-info text-white">Details</a>
+                        <a href="/Task?TaskId=@task.TaskID" class="btn btn-sm btn-info text-dark">Details</a>
                         <button type="button"
                                 class="btn btn-sm btn-warning"
                                 data-bs-toggle="modal"

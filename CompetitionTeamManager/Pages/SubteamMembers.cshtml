@@ -59,7 +59,7 @@
 
                     @if (Model.SubteamLeads.Rows.Count > 0)
                     {
-                        <div class="d-flex flex-column gap-3">
+                      <div class="d-flex flex-column gap-3 scroll-window">
                             @foreach (System.Data.DataRow lead in Model.SubteamLeads.Rows)
                             {
                                 <div class="d-flex align-items-center gap-3 pb-3 border-bottom">
@@ -94,7 +94,7 @@
 
                     @if (Model.Members.Rows.Count > 0)
                     {
-                        <div class="list-group list-group-flush">
+                       <div class="list-group list-group-flush scroll-window">
                             @foreach (System.Data.DataRow member in Model.Members.Rows)
                             {
                                 bool isLead = member["Member_Role"]?.ToString() == "Subteam Lead";
