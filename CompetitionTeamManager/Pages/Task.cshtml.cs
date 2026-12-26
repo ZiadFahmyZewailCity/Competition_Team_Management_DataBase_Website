@@ -34,6 +34,7 @@ namespace CompetitionTeamManager.Pages
             public string Filename { get; set; } = string.Empty;
             public string FilePath { get; set; } = string.Empty;
             public string UploadDate { get; set; } = string.Empty;
+            public string UploaderName { get; set; } = string.Empty;
             public int? FeedbackID { get; set; }
             public string Comment { get; set; } = string.Empty;
             public int? Rating { get; set; }
@@ -244,6 +245,7 @@ namespace CompetitionTeamManager.Pages
                         Filename = row["Document_Filename"].ToString() ?? "",
                         FilePath = row["Document_FilePath"]?.ToString() ?? "",
                         UploadDate = uploadDate,
+                        UploaderName = row["UploaderName"]?.ToString() ?? "",
                         FeedbackID = row["Feedback_ID"] == DBNull.Value ? null : Convert.ToInt32(row["Feedback_ID"]),
                         Comment = row["Comment"]?.ToString() ?? "",
                         Rating = row["Rating"] == DBNull.Value ? null : Convert.ToInt32(row["Rating"]),

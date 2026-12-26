@@ -17,7 +17,7 @@
     }
 
     .tasks-subtitle {
-        color: #777;
+        color: #475569;
         margin-bottom: 25px;
     }
 
@@ -37,7 +37,7 @@
 
     .stat-card h3 {
         font-size: 16px;
-        color: #777;
+        color: #475569;
     }
 
     .stat-card p {
@@ -124,7 +124,7 @@
     .dashboard-box .stat-card.overdue { border-top-color: #dc3545; }
 
     .stat-card.done p { color: #198754; }
-    .stat-card.left p { color: #c58a00; }
+    .stat-card.left p { color: #92400e; }
     .stat-card.overdue p { color: #dc3545; }
 
     .chart-row {
@@ -142,7 +142,7 @@
 
     .chart-card h3 {
         font-size: 16px;
-        color: #777;
+        color: #475569;
         margin-bottom: 15px;
     }
 
@@ -172,7 +172,7 @@
 
     .doughnut-center span {
         font-size: 13px;
-        color: #777;
+        color: #475569;
     }
 </style>
 
@@ -279,16 +279,79 @@
             </select>
         </div>
 
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Task Title</th>
-                    <th>Project</th>
-                    <th>Deadline</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                    <th>Action</th>
+        <div class="stat-card">
+            <h3>Completed</h3>
+            <p>@Model.MyTasks.Count(t => t.Status == "Completed")</p>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <input type="text"
+               id="taskSearchInput"
+               onkeyup="filterTasks()"
+               placeholder="Search tasks by title or project..." />
+
+        <select id="statusFilter" onchange="filterTasks()">
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+        </select>
+    </div>
+
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Task Title</th>
+                <th>Project</th>
+                <th>Deadline</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="tasksBody">
+            @foreach (var task in Model.MyTasks)
+            {
+                <tr data-status="@task.Status">
+                    <td>#@task.TaskID</td>
+                    <td><strong>@task.Title</strong></td>
+                    <td>@task.ProjectName</td>
+                    <td>@task.Deadline</td>
+                    <td>
+                        @if (task.Priority == "High")
+                        {
+                            <span class="fw-bold" style="color: #b02a37;">High</span>
+                        }
+                        else if (task.Priority == "Medium")
+                        {
+                            <span class="fw-bold" style="color: #92400e;">Medium</span>
+                        }
+                        else
+                        {
+                            <span class="fw-bold" style="color: #146c43;">Low</span>
+                        }
+                    </td>
+                    <td>
+                        @if (task.Status == "Completed")
+                        {
+                            <span class="badge bg-success">Completed</span>
+                        }
+                        else if (task.Status == "In Progress")
+                        {
+                            <span class="badge bg-warning text-dark">In Progress</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Pending</span>
+                        }
+                    </td>
+                    <td>
+                        <a href="/Task?TaskId=@task.TaskID" class="btn btn-sm btn-primary">
+                            Open Task
+                        </a>
+                    </td>
                 </tr>
             </thead>
             <tbody id="tasksBody">

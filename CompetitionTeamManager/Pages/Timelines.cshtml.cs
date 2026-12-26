@@ -102,6 +102,12 @@ namespace CompetitionTeamManager.Pages
                 currentUserId = sessionUserId.Value;
             }
 
+            if (currentUserId <= 0)
+            {
+                TempData["ErrorMessage"] = "You must be signed in with a valid user account to add timelines or events.";
+                return RedirectToPage();
+            }
+
             //If type is event
             if (SelectedType == "Event")
             {
@@ -113,33 +119,25 @@ namespace CompetitionTeamManager.Pages
                 }
 
                 //This check is so we can track if its was a subTeam Lead or an admin who created the event
-                if (currentRole == "Admin" && currentUserId > 0)
+                if (currentRole == "Admin")
                 {
                     DB.sqlCommand_addEventToTimeline(TargetTimelineId, Title, Description, EventDate.Day, EventDate.Month, EventDate.Year, null, currentUserId);
                 }
-                else if (currentUserId > 0)
-                {
-                    DB.sqlCommand_addEventToTimeline(TargetTimelineId, Title, Description, EventDate.Day, EventDate.Month, EventDate.Year, currentUserId, null);
-                }
                 else
                 {
-                    DB.sqlCommand_addEventToTimeline(TargetTimelineId, Title, Description, EventDate.Day, EventDate.Month, EventDate.Year, null, null);
+                    DB.sqlCommand_addEventToTimeline(TargetTimelineId, Title, Description, EventDate.Day, EventDate.Month, EventDate.Year, currentUserId, null);
                 }
             }
             else
             {
                 //This check is so we can track if its was a SubTeam Lead or an admin who created the Timeline
-                if (currentRole == "Admin" && currentUserId > 0)
+                if (currentRole == "Admin")
                 {
                     DB.sqlCommand_addTimeline(Title, Description, IsVisible, null, currentUserId);
                 }
-                else if (currentUserId > 0)
-                {
-                    DB.sqlCommand_addTimeline(Title, Description, IsVisible, currentUserId, null);
-                }
                 else
                 {
-                    DB.sqlCommand_addTimeline(Title, Description, IsVisible, null, null);
+                    DB.sqlCommand_addTimeline(Title, Description, IsVisible, currentUserId, null);
                 }
             }
 

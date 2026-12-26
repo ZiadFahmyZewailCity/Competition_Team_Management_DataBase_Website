@@ -7,7 +7,7 @@
 
 <style>
     body {
-        background-color: #f4fafa;
+        background-color: #ffffff;
     }
 
     .history-title {
@@ -27,7 +27,7 @@
     }
 
     .history-date {
-        color: #718589;
+        color: #475569;
     }
 </style>
 
@@ -48,30 +48,32 @@
         </div>
     }
 
-    @foreach (System.Data.DataRow row in Model.Milestones.Rows)
-    {
-        <div class="card history-card shadow-sm mb-3">
-            <div class="card-body">
+    <div class="scroll-window">
+        @foreach (System.Data.DataRow row in Model.Milestones.Rows)
+        {
+            <div class="card history-card shadow-sm mb-3">
+                <div class="card-body">
 
-                <h5 class="card-title">
-                    @row["title"]
-                </h5>
+                    <h5 class="card-title">
+                        @row["title"]
+                    </h5>
 
-                @if (row["target_date"] == DBNull.Value)
-                {
-                    <span>No target date</span>
-                }
-                else
-                {
-                    <span>@Convert.ToDateTime(row["target_date"]).ToString("dd MMM yyyy")</span>
-                }
+                    @if (row["target_date"] == DBNull.Value)
+                    {
+                        <span>No target date</span>
+                    }
+                    else
+                    {
+                        <span>@Convert.ToDateTime(row["target_date"]).ToString("dd MMM yyyy")</span>
+                    }
 
-                <p class="card-text text-secondary">
-                    @row["DESCRIPTION_"]
-                </p>
+                    <p class="card-text text-secondary">
+                        @row["DESCRIPTION_"]
+                    </p>
 
+                </div>
             </div>
-        </div>
-    }
+        }
+    </div>
 
 </div>
