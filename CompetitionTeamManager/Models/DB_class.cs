@@ -88,6 +88,9 @@ namespace CompetitionTeamManager.Models
                     P.P_Start_Date_Day,
                     P.P_Start_Date_Month,
                     P.P_Start_Date_Year,
+                    P.P_End_Date_Day,
+                    P.P_End_Date_Month,
+                    P.P_End_Date_Year,
                     P.Project_IsVisible,
                     STRING_AGG(S.Subteam_Name, ', ') AS Subteam_Names
                 FROM [PROJECT] P
@@ -102,6 +105,9 @@ namespace CompetitionTeamManager.Models
                     P.P_Start_Date_Day,
                     P.P_Start_Date_Month,
                     P.P_Start_Date_Year,
+                    P.P_End_Date_Day,
+                    P.P_End_Date_Month,
+                    P.P_End_Date_Year,
                     P.Project_IsVisible
                 ORDER BY
                     P.P_Start_Date_Year DESC,
@@ -145,6 +151,9 @@ namespace CompetitionTeamManager.Models
                     P.P_Start_Date_Day,
                     P.P_Start_Date_Month,
                     P.P_Start_Date_Year,
+                    P.P_End_Date_Day,
+                    P.P_End_Date_Month,
+                    P.P_End_Date_Year,
                     P.Project_IsVisible,
                     S.Subteam_ID,
                     S.Subteam_Name
@@ -197,6 +206,9 @@ namespace CompetitionTeamManager.Models
                     P.P_Start_Date_Day,
                     P.P_Start_Date_Month,
                     P.P_Start_Date_Year,
+                    P.P_End_Date_Day,
+                    P.P_End_Date_Month,
+                    P.P_End_Date_Year,
                     P.Project_IsVisible,
                     S.Subteam_ID,
                     S.Subteam_Name
@@ -251,6 +263,9 @@ namespace CompetitionTeamManager.Models
             int startDay,
             int startMonth,
             int startYear,
+            int endDay,
+            int endMonth,
+            int endYear,
             bool isVisible)
         {
             bool added = false;
@@ -276,6 +291,9 @@ namespace CompetitionTeamManager.Models
                         P_Start_Date_Day,
                         P_Start_Date_Month,
                         P_Start_Date_Year,
+                        P_End_Date_Day,
+                        P_End_Date_Month,
+                        P_End_Date_Year,
                         Project_IsVisible
                     )
                     VALUES
@@ -286,6 +304,9 @@ namespace CompetitionTeamManager.Models
                         @Start_Day,
                         @Start_Month,
                         @Start_Year,
+                        @End_Day,
+                        @End_Month,
+                        @End_Year,
                         @IsVisible
                     );
 
@@ -305,6 +326,9 @@ namespace CompetitionTeamManager.Models
                 sql_cmd.Parameters.AddWithValue("@Start_Day", startDay);
                 sql_cmd.Parameters.AddWithValue("@Start_Month", startMonth);
                 sql_cmd.Parameters.AddWithValue("@Start_Year", startYear);
+                sql_cmd.Parameters.AddWithValue("@End_Day", endDay);
+                sql_cmd.Parameters.AddWithValue("@End_Month", endMonth);
+                sql_cmd.Parameters.AddWithValue("@End_Year", endYear);
                 sql_cmd.Parameters.AddWithValue("@IsVisible", isVisible);
 
                 int result = Convert.ToInt32(sql_cmd.ExecuteScalar());
@@ -345,6 +369,9 @@ namespace CompetitionTeamManager.Models
             int startDay,
             int startMonth,
             int startYear,
+            int endDay,
+            int endMonth,
+            int endYear,
             bool isVisible)
         {
             bool updated = false;
@@ -372,6 +399,9 @@ namespace CompetitionTeamManager.Models
                             P_Start_Date_Day = @Start_Day,
                             P_Start_Date_Month = @Start_Month,
                             P_Start_Date_Year = @Start_Year,
+                            P_End_Date_Day = @End_Day,
+                            P_End_Date_Month = @End_Month,
+                            P_End_Date_Year = @End_Year,
                             Project_IsVisible = @IsVisible
                         WHERE Project_ID = @Project_ID;
 
@@ -392,6 +422,9 @@ namespace CompetitionTeamManager.Models
                 sql_cmd.Parameters.AddWithValue("@Start_Day", startDay);
                 sql_cmd.Parameters.AddWithValue("@Start_Month", startMonth);
                 sql_cmd.Parameters.AddWithValue("@Start_Year", startYear);
+                sql_cmd.Parameters.AddWithValue("@End_Day", endDay);
+                sql_cmd.Parameters.AddWithValue("@End_Month", endMonth);
+                sql_cmd.Parameters.AddWithValue("@End_Year", endYear);
                 sql_cmd.Parameters.AddWithValue("@IsVisible", isVisible);
 
                 int result = Convert.ToInt32(sql_cmd.ExecuteScalar());
@@ -442,7 +475,7 @@ namespace CompetitionTeamManager.Models
                     DECLARE @LinkCount INT;
 
                     SELECT @LinkCount = COUNT(*)
-                    FROM [SUBTEAM_WORKS_ON_PROJECT]
+                    FROM [SUBTEAM_WORKS_ON_PROJECT] WITH (UPDLOCK, HOLDLOCK)
                     WHERE Project_ID = @Project_ID;
 
                     IF @LinkCount > 1
@@ -3476,5 +3509,106 @@ public bool TasksList_DeleteTask(int taskId)
         if (_conn.State == ConnectionState.Open) _conn.Close();
     }
 }
+
+        // Deletes a project and all its dependent records and relationships
+        // within a single transaction to maintain database consistency.
+        // Only the project itself and its task-related records are deleted;
+        // shared documents and milestones are preserved.
+        public bool DeleteProject(int projectId)
+        {
+            SqlTransaction? tx = null;
+
+            try
+            {
+                _conn.Open();
+
+                // Start a transaction to ensure all delete operations succeed together
+                tx = _conn.BeginTransaction();
+
+                string query = @"
+                    -- Delete relationships connected to project tasks
+                    DELETE FROM [MEMBER_WORKS_ON_TASK]
+                    WHERE Task_ID IN (
+                        SELECT Task_ID FROM [TASK]
+                        WHERE Project_ID = @ProjectID
+                    );
+
+                    DELETE FROM [TASK_DOCUMENT]
+                    WHERE Task_ID IN (
+                        SELECT Task_ID FROM [TASK]
+                        WHERE Project_ID = @ProjectID
+                    );
+
+                    DELETE FROM [ASSISTANCE_REQUEST]
+                    WHERE Task_ID IN (
+                        SELECT Task_ID FROM [TASK]
+                        WHERE Project_ID = @ProjectID
+                    );
+
+                    -- Delete project tasks
+                    DELETE FROM [TASK]
+                    WHERE Project_ID = @ProjectID;
+
+                    -- Delete project relationships
+                    DELETE FROM [SUBTEAM_WORKS_ON_PROJECT]
+                    WHERE Project_ID = @ProjectID;
+
+                    DELETE FROM [ATTACHED_TO]
+                    WHERE Project_ID = @ProjectID;
+
+                    DELETE FROM [MILESTONE_PROJECT]
+                    WHERE Project_ID = @ProjectID;
+
+                    -- Delete the project itself
+                    DELETE FROM [PROJECT]
+                    WHERE Project_ID = @ProjectID;
+
+                    SELECT @@ROWCOUNT;
+                ";
+
+                using SqlCommand cmd = new SqlCommand(query, _conn, tx);
+                cmd.Parameters.AddWithValue("@ProjectID", projectId);
+
+                // Check whether the project was actually deleted
+                int rowsDeleted = Convert.ToInt32(cmd.ExecuteScalar());
+
+                if (rowsDeleted == 0)
+                {
+                    tx.Rollback();
+                    return false;
+                }
+
+                // Save all changes permanently
+                tx.Commit();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Undo all changes if any operation fails
+                if (tx != null)
+                {
+                    try
+                    {
+                        tx.Rollback();
+                    }
+                    catch (Exception rollbackEx)
+                    {
+                        Console.WriteLine("Rollback Error: " + rollbackEx.Message);
+                    }
+                }
+
+                Console.WriteLine("Database Error (DeleteProject): " + ex.Message);
+                return false;
+            }
+            finally
+            {
+                // Dispose the transaction and close the connection
+                if (tx != null)
+                    tx.Dispose();
+
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+        }
     }
 }

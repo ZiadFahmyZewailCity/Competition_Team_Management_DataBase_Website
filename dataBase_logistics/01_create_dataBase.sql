@@ -85,16 +85,24 @@ CREATE TABLE SUBTEAM (
     FOREIGN KEY (Team_ID) REFERENCES TEAM(Team_ID)
 );
 
+
 /* Project table */
 CREATE TABLE PROJECT (
     Project_ID         INT PRIMARY KEY,
     Project_Name       VARCHAR(150) NOT NULL,
     Project_Status     VARCHAR(30),
+
     P_Start_Date_Day   INT,
     P_Start_Date_Month INT,
     P_Start_Date_Year  INT,
+
+    P_End_Date_Day     INT,
+    P_End_Date_Month   INT,
+    P_End_Date_Year    INT,
+
     Project_IsVisible  BIT DEFAULT 1
 );
+
 
 /* Timeline table */
 CREATE TABLE [TIMELINE]
@@ -406,5 +414,3 @@ CREATE TABLE [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (
     FOREIGN KEY (Subteam_ID) REFERENCES [SUBTEAM](Subteam_ID),
     FOREIGN KEY (page_ID)    REFERENCES [DISCUSSION_PAGE](page_ID)
 );
-
-
