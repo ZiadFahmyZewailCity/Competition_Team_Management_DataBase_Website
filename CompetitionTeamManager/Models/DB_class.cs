@@ -956,24 +956,9 @@ namespace CompetitionTeamManager.Models
         {
             // DUAA: Added UPDLOCK and HOLDLOCK with a transaction to prevent duplicate Event_ID values during concurrent inserts.
             string query = @"
-        -- Generate the next Event ID safely using locks
-        -- DUAA: Generate the next Event_ID safely using locks.
-        DECLARE @NextEventID INT;
-
-        SELECT @NextEventID = ISNULL(MAX(Event_ID), 0) + 1
-        FROM [EVENT] WITH (UPDLOCK, HOLDLOCK);
-
-        -- Insert the new event
-        INSERT INTO [EVENT] (
-            Event_ID, Event_Title, Event_Description,
-            Event_Date_Day, Event_Date_Month, Event_Date_Year,
-            Member_ID, Admin_ID
-        )
-        VALUES (
-            @NextEventID, @Title, @Description,
-            @Day, @Month, @Year,
-            @MemberID, @AdminID
-        );
+                DECLARE @NextEventID INT;
+                SELECT @NextEventID = ISNULL(MAX(Event_ID), 0) + 1
+                FROM [EVENT] WITH (UPDLOCK, HOLDLOCK);
 
         -- Link the event to its timeline
         INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
@@ -984,38 +969,24 @@ namespace CompetitionTeamManager.Models
             {
                 // Open the connection
                 _conn.Open();
+                using SqlTransaction tx = _conn.BeginTransaction();
 
-               
-                // DUAA: Added a transaction to keep the EVENT and TIMELINE_EVENT inserts atomic.
-                using SqlTransaction transaction = _conn.BeginTransaction();
+                // Create the SQL command & attach it to the transaction
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn, tx);
 
-                try
-                {
-                    // Create the SQL command & attach it to your SQL connection and transaction
-                    using SqlCommand sql_cmd = new SqlCommand(query, _conn, transaction);
+                // Attach all parameter values
+                sql_cmd.Parameters.AddWithValue("@TimelineID", timelineId);
+                sql_cmd.Parameters.AddWithValue("@Title", title);
+                sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                sql_cmd.Parameters.AddWithValue("@Day", day);
+                sql_cmd.Parameters.AddWithValue("@Month", month);
+                sql_cmd.Parameters.AddWithValue("@Year", year);
+                sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
+                sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
 
-                    // Attach all parameter values
-                    sql_cmd.Parameters.AddWithValue("@TimelineID", timelineId);
-                    sql_cmd.Parameters.AddWithValue("@Title", title);
-                    sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                    sql_cmd.Parameters.AddWithValue("@Day", day);
-                    sql_cmd.Parameters.AddWithValue("@Month", month);
-                    sql_cmd.Parameters.AddWithValue("@Year", year);
-                    sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
-                    sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
-
-                    // Execute the INSERT commands
-                    sql_cmd.ExecuteNonQuery();
-
-                    // Commit the transaction if both INSERT operations succeed
-                    transaction.Commit();
-                }
-                catch
-                {
-                    // Roll back the transaction if an error occurs
-                    transaction.Rollback();
-                    throw;
-                }
+                // Execute the INSERT commands
+                sql_cmd.ExecuteNonQuery();
+                tx.Commit();
             }
             catch (SqlException ex)
             {
@@ -1044,60 +1015,38 @@ namespace CompetitionTeamManager.Models
         {
             // DUAA: Added UPDLOCK and HOLDLOCK with a transaction to prevent duplicate timeLine_ID values during concurrent inserts.
             string query = @"
-        -- Generate the next Timeline ID safely using locks
-        -- DUAA: Generate the next timeLine_ID safely using locks.
-        DECLARE @NextTimelineID INT;
+                DECLARE @NextTimelineID INT;
+                SELECT @NextTimelineID = ISNULL(MAX(timeLine_ID), 0) + 1
+                FROM [TIMELINE] WITH (UPDLOCK, HOLDLOCK);
 
-        SELECT @NextTimelineID = ISNULL(MAX(timeLine_ID), 0) + 1
-        FROM [TIMELINE] WITH (UPDLOCK, HOLDLOCK);
-
-        -- Insert the new timeline
-        INSERT INTO [TIMELINE] (
-            timeLine_ID, title, DESCRIPTION_, isVisible, member_ID, Admin_ID
-        )
-        VALUES (
-            @NextTimelineID,
-            @Title,
-            @Description,
-            @IsVisible,
-            @MemberID,
-            @AdminID
-        );
-    ";
+                INSERT INTO [TIMELINE] (timeLine_ID, title, DESCRIPTION_, isVisible, member_ID, Admin_ID)
+                VALUES (
+                    @NextTimelineID,
+                    @Title,
+                    @Description,
+                    @IsVisible,
+                    @MemberID,
+                    @AdminID
+                );
+            ";
 
             try
             {
                 // Open the connection
                 _conn.Open();
+                using SqlTransaction tx = _conn.BeginTransaction();
 
-                
-                // DUAA: Added a transaction to protect ID generation and timeline insertion.
-                using SqlTransaction transaction = _conn.BeginTransaction();
+                // Create the SQL command & attach it to the transaction
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn, tx);
 
                 try
                 {
                     // Create the SQL command & attach it to your specific SQL connection and transaction
                     using SqlCommand sql_cmd = new SqlCommand(query, _conn, transaction);
 
-                    // Attach all parameter values
-                    sql_cmd.Parameters.AddWithValue("@Title", title);
-                    sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                    sql_cmd.Parameters.AddWithValue("@IsVisible", isVisible ? 1 : 0);
-                    sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
-                    sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
-
-                    // Execute the INSERT command
-                    sql_cmd.ExecuteNonQuery();
-
-                    // Commit the transaction if the INSERT succeeds
-                    transaction.Commit();
-                }
-                catch
-                {
-                    // Roll back the transaction if an error occurs
-                    transaction.Rollback();
-                    throw;
-                }
+                // Execute the INSERT command
+                sql_cmd.ExecuteNonQuery();
+                tx.Commit();
             }
             catch (SqlException ex)
             {
@@ -1165,12 +1114,13 @@ namespace CompetitionTeamManager.Models
 
         /*
         // SQL Delete Query
-        // Unlinks junction rows and deletes a timeline by ID
+        // Clears TASK.Timeline_ID, unlinks junction rows, and deletes a timeline by ID
         // Uses Query 7.6 (Adjusted)
         */
         public void sqlCommand_deleteTimeline(int timelineId)
         {
             string query = @"
+                UPDATE [TASK] SET Timeline_ID = NULL WHERE Timeline_ID = @TimelineID;
                 DELETE FROM [TIMELINE_EVENT]     WHERE timeLine_ID = @TimelineID;
                 DELETE FROM [TIMELINE_MILESTONE] WHERE timeLine_ID = @TimelineID;
                 DELETE FROM [TIMELINE]           WHERE timeLine_ID = @TimelineID;
@@ -1180,15 +1130,17 @@ namespace CompetitionTeamManager.Models
             {
                 // Open the connection
                 _conn.Open();
+                using SqlTransaction tx = _conn.BeginTransaction();
 
-                // Create the SQL command & attach it to your specific SQL connection
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                // Create the SQL command & attach it to the transaction
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn, tx);
 
                 // Attach parameter value
                 sql_cmd.Parameters.AddWithValue("@TimelineID", timelineId);
 
-                // Execute the DELETE commands
+                // Execute the UPDATE and DELETE commands atomically
                 sql_cmd.ExecuteNonQuery();
+                tx.Commit();
             }
             catch (SqlException ex)
             {
@@ -1197,7 +1149,8 @@ namespace CompetitionTeamManager.Models
             finally
             {
                 // Close the connection regardless of whether an exception occurred
-                _conn.Close();
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
             }
         }
 
@@ -1351,6 +1304,60 @@ namespace CompetitionTeamManager.Models
 
 
         /*
+        // SQL Retrieval Query
+        // Returns all tasks linked to a specific timeline ordered by due date
+        // Uses Query 7.1c (Issue #19 A1)
+        */
+        public DataTable sqlCommand_getTasksForTimeline(int timelineId)
+        {
+            DataTable DT_name = new DataTable();
+            string query = @"
+                SELECT
+                    T.Task_ID,
+                    T.Task_Title,
+                    T.Task_Description,
+                    T.Task_Status,
+                    T.Task_Priority,
+                    T.T_Due_Date_Day,
+                    T.T_Due_Date_Month,
+                    T.T_Due_Date_Year,
+                    S.Subteam_Name
+                FROM [TASK] T
+                LEFT JOIN [SUBTEAM] S ON T.Subteam_ID = S.Subteam_ID
+                WHERE T.Timeline_ID = @TimelineID
+                ORDER BY
+                    CASE WHEN T.T_Due_Date_Year IS NULL THEN 1 ELSE 0 END,
+                    T.T_Due_Date_Year ASC,
+                    T.T_Due_Date_Month ASC,
+                    T.T_Due_Date_Day ASC;
+            ";
+
+            try
+            {
+                _conn.Open();
+
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                sql_cmd.Parameters.AddWithValue("@TimelineID", timelineId);
+
+                using SqlDataReader reader = sql_cmd.ExecuteReader();
+                DT_name.Load(reader);
+            }
+            catch (SqlException ex)
+            {
+                Console.WriteLine("Database Error: " + ex.Message);
+            }
+            finally
+            {
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
+            }
+
+            return DT_name;
+        }
+
+
+
+        /*
         // SQL Delete Query
         // Unlinks an event from [TIMELINE_EVENT] and deletes it from [EVENT]
         // Uses Query 7.6 (Adjusted)
@@ -1366,15 +1373,17 @@ namespace CompetitionTeamManager.Models
             {
                 // Open the connection
                 _conn.Open();
+                using SqlTransaction tx = _conn.BeginTransaction();
 
-                // Create the SQL command & attach it to your specific SQL connection
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                // Create the SQL command & attach it to the transaction
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn, tx);
 
                 // Attach parameter value
                 sql_cmd.Parameters.AddWithValue("@EventID", eventId);
 
-                // Execute the DELETE commands
+                // Execute the DELETE commands atomically
                 sql_cmd.ExecuteNonQuery();
+                tx.Commit();
             }
             catch (SqlException ex)
             {
@@ -1383,7 +1392,8 @@ namespace CompetitionTeamManager.Models
             finally
             {
                 // Close the connection regardless of whether an exception occurred
-                _conn.Close();
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
             }
         }
 
@@ -1490,6 +1500,10 @@ namespace CompetitionTeamManager.Models
             bool removed = false;
 
             string query = @"
+                DELETE FROM [LEADS_SUBTEAM]
+                WHERE Subteam_ID = @Subteam_ID
+                  AND Member_ID = @Member_ID;
+
                 DELETE FROM [BELONGS_TO]
                 WHERE Subteam_ID = @Subteam_ID
                   AND Member_ID = @Member_ID;";
@@ -1497,12 +1511,14 @@ namespace CompetitionTeamManager.Models
             try
             {
                 _conn.Open();
+                using SqlTransaction tx = _conn.BeginTransaction();
 
-                using SqlCommand sql_cmd = new SqlCommand(query, _conn);
+                using SqlCommand sql_cmd = new SqlCommand(query, _conn, tx);
                 sql_cmd.Parameters.AddWithValue("@Subteam_ID", subteamID);
                 sql_cmd.Parameters.AddWithValue("@Member_ID", memberID);
 
                 int rowsAffected = sql_cmd.ExecuteNonQuery();
+                tx.Commit();
                 removed = rowsAffected > 0;
             }
             catch (SqlException ex)
@@ -1640,13 +1656,16 @@ namespace CompetitionTeamManager.Models
         public void sqlCommand_updateDiscussionPage(
             int pageId,
             string title,
-            string topic)
+            string topic,
+            int userId,
+            bool isAdmin)
         {
             string query = @"
                 UPDATE [DISCUSSION_PAGE]
                 SET title = @Title,
                     topic = @Topic
-                WHERE page_ID = @PageID;
+                WHERE page_ID = @PageID
+                  AND (@IsAdmin = 1 OR User_ID = @UserID);
             ";
 
             try
@@ -1661,6 +1680,8 @@ namespace CompetitionTeamManager.Models
                 sql_cmd.Parameters.AddWithValue("@PageID", pageId);
                 sql_cmd.Parameters.AddWithValue("@Title", title);
                 sql_cmd.Parameters.AddWithValue("@Topic", topic);
+                sql_cmd.Parameters.AddWithValue("@UserID", userId);
+                sql_cmd.Parameters.AddWithValue("@IsAdmin", isAdmin ? 1 : 0);
 
                 // Execute the UPDATE command
                 sql_cmd.ExecuteNonQuery();
@@ -1672,7 +1693,8 @@ namespace CompetitionTeamManager.Models
             finally
             {
                 // Close the connection regardless of whether an exception occurred
-                _conn.Close();
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
             }
         }
 
@@ -1881,12 +1903,15 @@ namespace CompetitionTeamManager.Models
         */
         public void sqlCommand_updateMessage(
             int msgId,
-            string content)
+            string content,
+            int userId,
+            bool isAdmin)
         {
             string query = @"
                 UPDATE [MESSAGE]
                 SET Content = @Content
-                WHERE msg_ID = @MsgID;
+                WHERE msg_ID = @MsgID
+                  AND (@IsAdmin = 1 OR User_ID = @UserID);
             ";
 
             try
@@ -1900,6 +1925,8 @@ namespace CompetitionTeamManager.Models
                 // Attach all parameter values
                 sql_cmd.Parameters.AddWithValue("@MsgID", msgId);
                 sql_cmd.Parameters.AddWithValue("@Content", content);
+                sql_cmd.Parameters.AddWithValue("@UserID", userId);
+                sql_cmd.Parameters.AddWithValue("@IsAdmin", isAdmin ? 1 : 0);
 
                 // Execute the UPDATE command
                 sql_cmd.ExecuteNonQuery();
@@ -1911,7 +1938,8 @@ namespace CompetitionTeamManager.Models
             finally
             {
                 // Close the connection regardless of whether an exception occurred
-                _conn.Close();
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
             }
         }
 
@@ -1922,11 +1950,12 @@ namespace CompetitionTeamManager.Models
         // Deletes a message from [MESSAGE] by ID
         // Uses Query 9.5 (Adjusted)
         */
-        public void sqlCommand_deleteMessage(int msgId)
+        public void sqlCommand_deleteMessage(int msgId, int userId, bool isAdmin)
         {
             string query = @"
                 DELETE FROM [MESSAGE]
-                WHERE msg_ID = @MsgID;
+                WHERE msg_ID = @MsgID
+                  AND (@IsAdmin = 1 OR User_ID = @UserID);
             ";
 
             try
@@ -1937,8 +1966,10 @@ namespace CompetitionTeamManager.Models
                 // Create the SQL command & attach it to your SQL connection
                 using SqlCommand sql_cmd = new SqlCommand(query, _conn);
 
-                // Attach parameter value
+                // Attach parameter values
                 sql_cmd.Parameters.AddWithValue("@MsgID", msgId);
+                sql_cmd.Parameters.AddWithValue("@UserID", userId);
+                sql_cmd.Parameters.AddWithValue("@IsAdmin", isAdmin ? 1 : 0);
 
                 // Execute the DELETE command
                 sql_cmd.ExecuteNonQuery();
@@ -1950,7 +1981,8 @@ namespace CompetitionTeamManager.Models
             finally
             {
                 // Close the connection regardless of whether an exception occurred
-                _conn.Close();
+                if (_conn.State == ConnectionState.Open)
+                    _conn.Close();
             }
         }
 
@@ -2987,11 +3019,9 @@ namespace CompetitionTeamManager.Models
         {
             // DUAA: Added UPDLOCK and HOLDLOCK to prevent duplicate Request_ID values during concurrent inserts.
             string query = @"
-        DECLARE @NextReqID INT;
-
-        -- DUAA: Generate the next Request_ID safely using locks.
-        SELECT @NextReqID = ISNULL(MAX(Request_ID), 0) + 1
-        FROM [ASSISTANCE_REQUEST] WITH (UPDLOCK, HOLDLOCK);
+                DECLARE @NextReqID INT;
+                SELECT @NextReqID = ISNULL(MAX(Request_ID), 0) + 1
+                FROM [ASSISTANCE_REQUEST] WITH (UPDLOCK, HOLDLOCK);
 
         INSERT INTO [ASSISTANCE_REQUEST] (Request_ID, Title, Description, Status, feedback_date, UserID, Task_ID)
         VALUES (@NextReqID, @Title, @Description, 'Pending', GETDATE(), @UserID, @TaskID);";
@@ -2999,30 +3029,15 @@ namespace CompetitionTeamManager.Models
             try
             {
                 _conn.Open();
+                using SqlTransaction tx = _conn.BeginTransaction();
 
-                // DUAA: Added a transaction to protect ID generation and assistance request insertion.
-                using SqlTransaction transaction = _conn.BeginTransaction();
-
-                try
-                {
-                    using SqlCommand cmd = new SqlCommand(query, _conn, transaction);
-
-                    cmd.Parameters.AddWithValue("@Title", title);
-                    cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
-                    cmd.Parameters.AddWithValue("@UserID", userId);
-                    cmd.Parameters.AddWithValue("@TaskID", taskId);
-
-                    cmd.ExecuteNonQuery();
-
-                    // DUAA: Commit the transaction after successful insertion.
-                    transaction.Commit();
-                }
-                catch
-                {
-                    // DUAA: Roll back the transaction if the insertion fails.
-                    transaction.Rollback();
-                    throw;
-                }
+                using SqlCommand cmd = new SqlCommand(query, _conn, tx);
+                cmd.Parameters.AddWithValue("@Title", title);
+                cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@UserID", userId);
+                cmd.Parameters.AddWithValue("@TaskID", taskId);
+                cmd.ExecuteNonQuery();
+                tx.Commit();
             }
             catch (SqlException ex)
             {

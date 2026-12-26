@@ -389,6 +389,18 @@ VALUES
      -- Fix: seed tasks had no due year 
 UPDATE [TASK] SET T_Due_Date_Year = 2026 WHERE T_Due_Date_Year IS NULL;
 
+/* Link seeded tasks to timelines so Timeline views display task deadlines (Issue #19 A1) */
+UPDATE [TASK] SET Timeline_ID = 1 WHERE Task_ID IN (1, 3, 5, 11);
+UPDATE [TASK] SET Timeline_ID = 2 WHERE Task_ID IN (2, 7, 14);
+UPDATE [TASK] SET Timeline_ID = 3 WHERE Task_ID IN (6, 9, 15);
+UPDATE [TASK] SET Timeline_ID = 4 WHERE Task_ID IN (4, 16, 18);
+UPDATE [TASK] SET Timeline_ID = 5 WHERE Task_ID IN (17, 19);
+UPDATE [TASK] SET Timeline_ID = 10 WHERE Task_ID IN (8);
+UPDATE [TASK] SET Timeline_ID = 7 WHERE Task_ID IN (10);
+UPDATE [TASK] SET Timeline_ID = 15 WHERE Task_ID IN (12);
+UPDATE [TASK] SET Timeline_ID = 6 WHERE Task_ID IN (13);
+UPDATE [TASK] SET Timeline_ID = 17 WHERE Task_ID IN (20);
+
 
  -- 3.9 [DISCUSSION_PAGE] (20 tuples) 
 INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
