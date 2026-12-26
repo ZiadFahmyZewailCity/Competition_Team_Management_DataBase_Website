@@ -963,10 +963,21 @@ namespace CompetitionTeamManager.Models
                 SELECT @NextEventID = ISNULL(MAX(Event_ID), 0) + 1
                 FROM [EVENT] WITH (UPDLOCK, HOLDLOCK);
 
-        -- Link the event to its timeline
-        INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
-        VALUES (@TimelineID, @NextEventID);
-    ";
+                INSERT INTO [EVENT] (
+                    Event_ID, Event_Title, Event_Description,
+                    Event_Date_Day, Event_Date_Month, Event_Date_Year,
+                    Member_ID, Admin_ID
+                )
+                VALUES (
+                    @NextEventID, @Title, @Description,
+                    @Day, @Month, @Year,
+                    @MemberID, @AdminID
+                );
+
+                -- Link the event to its timeline
+                INSERT INTO [TIMELINE_EVENT] (timeLine_ID, Event_ID)
+                VALUES (@TimelineID, @NextEventID);
+            ";
 
             try
             {
@@ -1042,10 +1053,12 @@ namespace CompetitionTeamManager.Models
                 // Create the SQL command & attach it to the transaction
                 using SqlCommand sql_cmd = new SqlCommand(query, _conn, tx);
 
-                try
-                {
-                    // Create the SQL command & attach it to your specific SQL connection and transaction
-                    using SqlCommand sql_cmd = new SqlCommand(query, _conn, transaction);
+                // Attach all parameter values
+                sql_cmd.Parameters.AddWithValue("@Title", title);
+                sql_cmd.Parameters.AddWithValue("@Description", (object?)description ?? DBNull.Value);
+                sql_cmd.Parameters.AddWithValue("@IsVisible", isVisible ? 1 : 0);
+                sql_cmd.Parameters.AddWithValue("@MemberID", (object?)memberId ?? DBNull.Value);
+                sql_cmd.Parameters.AddWithValue("@AdminID", (object?)adminId ?? DBNull.Value);
 
                 // Execute the INSERT command
                 sql_cmd.ExecuteNonQuery();
@@ -1495,13 +1508,6 @@ namespace CompetitionTeamManager.Models
 
             return added;
         }
-
-public bool RemoveMemberFromSubteam(int subteamID, int memberID)
-{
-    bool removed = false;
-    string query = @"
-        DELETE FROM [LEADS_SUBTEAM]
-        WHERE Subteam_ID = @Subteam_ID AND Member_ID = @Member_ID;
 
         // Remove Member from Subteam (Query 3.4)
         public bool RemoveMemberFromSubteam(int subteamID, int memberID)
