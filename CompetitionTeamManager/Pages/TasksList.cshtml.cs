@@ -92,6 +92,11 @@ namespace CompetitionTeamManager.Pages
 
         public IActionResult OnGet()
         {
+            if (!IsLeadOrAdmin())
+            {
+                string? role = HttpContext.Session.GetString("UserRole");
+                return RedirectToPage(string.IsNullOrEmpty(role) || role == "Guest" ? "/Index" : "/Tasks");
+            }
 
             if (SubteamId <= 0)
             {

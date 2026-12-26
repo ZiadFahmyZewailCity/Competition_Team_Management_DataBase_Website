@@ -3381,7 +3381,7 @@ public bool TasksList_UpdateTask(
                 T_Due_Date_Day    = @DueDay,
                 T_Due_Date_Month  = @DueMonth,
                 T_Due_Date_Year   = @DueYear,
-                Timeline_ID       = @TimelineID
+                Timeline_ID       = COALESCE(@TimelineID, Timeline_ID)
             WHERE Task_ID = @TaskID;";
 
         int rows;
@@ -3436,17 +3436,19 @@ public bool TasksList_DeleteTask(int taskId)
             DELETE FROM [ASSISTANCE_REQUEST]   WHERE Task_ID = @TaskID;
             DELETE FROM [TASK]                 WHERE Task_ID = @TaskID;
 
-            -- Delete feedback and documents that are no longer linked to any task
+            -- Delete feedback and documents that are no longer linked to any task or project
             DELETE FROM [FEEDBACK]
             WHERE Document_ID IN (
                 SELECT Document_ID FROM @OrphanDocs
                 WHERE Document_ID NOT IN (SELECT Document_ID FROM [TASK_DOCUMENT])
+                  AND Document_ID NOT IN (SELECT Document_ID FROM [ATTACHED_TO])
             );
 
             DELETE FROM [DOCUMENT]
             WHERE Document_ID IN (
                 SELECT Document_ID FROM @OrphanDocs
                 WHERE Document_ID NOT IN (SELECT Document_ID FROM [TASK_DOCUMENT])
+                  AND Document_ID NOT IN (SELECT Document_ID FROM [ATTACHED_TO])
             );";
 
         using (var cmd = new SqlCommand(query, _conn, tx))
@@ -3468,47 +3470,5 @@ public bool TasksList_DeleteTask(int taskId)
         if (_conn.State == ConnectionState.Open) _conn.Close();
     }
 }
-
-public DataTable sqlCommand_getTasksForTimeline(int timelineId)
-{
-    DataTable dt = new DataTable();
-    string query = @"
-        SELECT
-            T.Task_ID,
-            T.Task_Title,
-            T.Task_Status,
-            T.Task_Priority,
-            T.T_Due_Date_Day,
-            T.T_Due_Date_Month,
-            T.T_Due_Date_Year,
-            S.Subteam_Name
-        FROM [TASK] T
-        LEFT JOIN [SUBTEAM] S ON T.Subteam_ID = S.Subteam_ID
-        WHERE T.Timeline_ID = @TimelineID
-        ORDER BY
-            CASE WHEN T.T_Due_Date_Year IS NULL THEN 1 ELSE 0 END,
-            T.T_Due_Date_Year ASC,
-            T.T_Due_Date_Month ASC,
-            T.T_Due_Date_Day ASC;";
-
-    try
-    {
-        _conn.Open();
-        using SqlCommand cmd = new SqlCommand(query, _conn);
-        cmd.Parameters.AddWithValue("@TimelineID", timelineId);
-        using SqlDataReader reader = cmd.ExecuteReader();
-        dt.Load(reader);
-    }
-    catch (SqlException ex)
-    {
-        Console.WriteLine("Database Error (sqlCommand_getTasksForTimeline): " + ex.Message);
-    }
-    finally
-    {
-        if (_conn.State == ConnectionState.Open) _conn.Close();
-    }
-
-    return dt;
-}    
     }
 }
