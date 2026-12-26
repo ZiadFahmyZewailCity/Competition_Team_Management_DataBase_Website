@@ -178,7 +178,7 @@
 <div class="modal fade" id="createDiscussionModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
-            <form method="post" asp-page-handler="Create">
+            <form method="post" asp-page-handler="Create" id="createDiscussionForm">
                 <div class="modal-header text-white" style="background-color: #2bb3c0;">
                     <h5 class="modal-title fw-semibold text-white">Create New Discussion</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -268,4 +268,12 @@
         document.getElementById("editDiscussionTitle").value = button.getAttribute("data-title");
         document.getElementById("editDiscussionTopic").value = button.getAttribute("data-topic");
     }
+    
+    document.getElementById("createDiscussionForm").addEventListener("submit", function (e) {
+        const checked = this.querySelectorAll('input[name="SelectedSubteamIds"]:checked');
+        if (checked.length === 0) {
+            e.preventDefault();
+            alert("Please select at least one subteam.");
+        }
+    });
 </script>

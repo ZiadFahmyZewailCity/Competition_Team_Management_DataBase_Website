@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 
 namespace CompetitionTeamManager.Pages
 {
@@ -19,6 +20,7 @@ namespace CompetitionTeamManager.Pages
             public string Description { get; set; } = string.Empty;
             public string Deliverables { get; set; } = string.Empty;
             public string AssignedTo { get; set; } = string.Empty;
+            public string AssignedIds { get; set; } = string.Empty;
             public string Deadline { get; set; } = string.Empty;
             public int DueDay { get; set; }
             public int DueMonth { get; set; }
@@ -61,11 +63,26 @@ namespace CompetitionTeamManager.Pages
         [BindProperty]
         public int ProjectId { get; set; } = 1;
 
+        // مثال: "2,5"
         [BindProperty]
-        public int AssignedMemberId { get; set; } = 2;
+        public string AssignedMemberIds { get; set; } = string.Empty;
 
         [TempData]
         public string ErrorMessage { get; set; } = string.Empty;
+
+        private static bool TryParseIds(string? raw, out List<int> ids)
+        {
+            ids = new List<int>();
+            if (string.IsNullOrWhiteSpace(raw)) return true;
+
+            foreach (var part in raw.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!int.TryParse(part, out int id) || id <= 0) return false;
+                ids.Add(id);
+            }
+            ids = ids.Distinct().ToList();
+            return true;
+        }
 
         public bool IsLeadOrAdmin()
         {
@@ -102,15 +119,23 @@ namespace CompetitionTeamManager.Pages
                 return RedirectToPage(new { SubteamId });
             }
 
+            if (!TryParseIds(AssignedMemberIds, out var assigneeIds))
+            {
+                ErrorMessage = "Assignees must be member IDs separated by commas (e.g. 2,5).";
+                return RedirectToPage(new { SubteamId });
+            }
+
             try
             {
                 int leadMemberId = HttpContext.Session.GetInt32("UserID") ?? 2;
                 string priority = string.IsNullOrWhiteSpace(NewPriority) ? "Medium" : NewPriority;
 
-                _db.TasksList_CreateTask(
+                bool ok = _db.TasksList_CreateTask(
                     NewTitle, NewDescription, NewDeliverables, priority,
-                    DueDay, DueMonth, DateTime.Now.Year, ProjectId, SubteamId, leadMemberId, AssignedMemberId
+                    DueDay, DueMonth, DateTime.Now.Year, ProjectId, SubteamId, leadMemberId, assigneeIds
                 );
+
+                if (!ok) ErrorMessage = "Task was not created. Check that the project and member IDs exist.";
             }
             catch (Exception ex)
             {
@@ -134,16 +159,24 @@ namespace CompetitionTeamManager.Pages
                 return RedirectToPage(new { SubteamId });
             }
 
+            if (!TryParseIds(AssignedMemberIds, out var assigneeIds))
+            {
+                ErrorMessage = "Assignees must be member IDs separated by commas (e.g. 2,5).";
+                return RedirectToPage(new { SubteamId });
+            }
+
             try
             {
                 string priority = string.IsNullOrWhiteSpace(NewPriority) ? "Medium" : NewPriority;
                 string status = string.IsNullOrWhiteSpace(NewStatus) ? "Pending" : NewStatus;
                 int year = DueYear <= 0 ? DateTime.Now.Year : DueYear;
 
-                _db.TasksList_UpdateTask(
+                bool ok = _db.TasksList_UpdateTask(
                     EditTaskId, NewTitle, NewDescription, NewDeliverables,
-                    priority, status, DueDay, DueMonth, year, AssignedMemberId
+                    priority, status, DueDay, DueMonth, year, assigneeIds
                 );
+
+                if (!ok) ErrorMessage = "Task was not updated. Check that the member IDs exist.";
             }
             catch (Exception ex)
             {
@@ -163,7 +196,8 @@ namespace CompetitionTeamManager.Pages
 
             try
             {
-                _db.TasksList_DeleteTask(taskId);
+                bool ok = _db.TasksList_DeleteTask(taskId);
+                if (!ok) ErrorMessage = "Task could not be deleted.";
             }
             catch (Exception ex)
             {
@@ -194,6 +228,7 @@ namespace CompetitionTeamManager.Pages
                         Description = row["Task_Description"]?.ToString() ?? "",
                         Deliverables = row["Task_Deliverables"]?.ToString() ?? "",
                         AssignedTo = row["AssignedTo"].ToString() ?? "Unassigned",
+                        AssignedIds = row["AssignedIds"]?.ToString() ?? "",
                         DueDay = dueDay,
                         DueMonth = dueMonth,
                         Deadline = (day == "--" && month == "--") ? "N/A" : $"{day}/{month}",

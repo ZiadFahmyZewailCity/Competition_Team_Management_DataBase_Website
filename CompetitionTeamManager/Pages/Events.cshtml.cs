@@ -19,7 +19,8 @@ namespace CompetitionTeamManager.Pages
 
         public void OnGet()
         {
-            AllEvents = DB.GetEvents();
+            string role = HttpContext.Session.GetString("UserRole") ?? "Guest";
+            AllEvents = DB.GetEvents(role == "Guest");
 
             // Monday of the current week
             DateTime today = DateTime.Today;
@@ -29,7 +30,7 @@ namespace CompetitionTeamManager.Pages
             // events from today onwards
             foreach (DataRow row in AllEvents.Rows)
             {
-                if (row["Event_Date"] == DBNull.Value || (DateTime)row["Event_Date"] >= today)
+                if (row["Event_Date"] != DBNull.Value && (DateTime)row["Event_Date"] >= today)
                     Upcoming.Add(row);
             }
         }

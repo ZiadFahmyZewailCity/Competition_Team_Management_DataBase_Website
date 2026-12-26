@@ -60,7 +60,7 @@ namespace CompetitionTeamManager.Pages
             }
 
             DiscussionPages = DB.sqlCommand_getDiscussionPages();
-            Subteams = DB.sqlCommand_getAllSubteams();
+            Subteams = DB.GetAllSubteams();
 
             return Page();
         }
@@ -102,9 +102,13 @@ namespace CompetitionTeamManager.Pages
             int currentUserId = HttpContext.Session.GetInt32("UserID") ?? 0;
             int? creatorId = currentUserId > 0 ? currentUserId : null;
 
-            DB.sqlCommand_createDiscussionPage(Title.Trim(), Topic.Trim(), creatorId, SelectedSubteamIds);
-            return RedirectToPage();
-        }
+            bool created = DB.sqlCommand_createDiscussionPage(Title.Trim(), Topic.Trim(), creatorId, SelectedSubteamIds);
+           if (!created)
+           {
+           TempData["ErrorMessage"] = "The discussion page could not be created. Please try again.";
+           }
+           return RedirectToPage();
+           }
 
         // Check user type
         // Check user is creator or admin
@@ -195,8 +199,12 @@ namespace CompetitionTeamManager.Pages
                 return RedirectToPage();
             }
 
-            DB.sqlCommand_deleteDiscussionPage(id);
-            return RedirectToPage();
+           bool deleted = DB.sqlCommand_deleteDiscussionPage(id);
+           if (!deleted)
+           {
+           TempData["ErrorMessage"] = "The discussion page could not be deleted. Please try again.";
+          }
+          return RedirectToPage();
         }
     }
 }

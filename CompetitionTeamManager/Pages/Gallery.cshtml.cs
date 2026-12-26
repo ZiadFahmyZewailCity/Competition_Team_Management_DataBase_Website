@@ -17,7 +17,8 @@ namespace CompetitionTeamManager.Pages
 
         public void OnGet()
         {
-            Photos = DB.GetGalleryPhotos();
+            string role = HttpContext.Session.GetString("UserRole") ?? "Guest";
+            Photos = DB.GetGalleryPhotos(role == "Guest");
         }
     }
 }

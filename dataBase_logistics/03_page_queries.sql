@@ -6,7 +6,7 @@ GO
 -- ============================================================
 
 
-// ****Sign In Page****
+--****Sign In Page****
 
 /*
 // SQL Retrieval Query
@@ -34,12 +34,6 @@ WHERE U.Username = @Username AND U.Password_ = @Password AND U.IsActive = 1;
 SELECT Team_Name, Team_Mission, Team_Vision, Address, Email, Phone
 FROM [TEAM];
 
-/*
-// SQL Retrieval Query
-// Returns the team name, address, email, and phone number for the Contact Us page
-*/
-SELECT Team_Name, Address, Email, Phone
-FROM [TEAM];
 
 
 // ****Team Members Page****
@@ -465,47 +459,67 @@ ORDER BY
     P.P_Start_Date_Month DESC,
     P.P_Start_Date_Day DESC;
 
-/*
-// SQL Insert Query
+
+/* SQL Insert Query
 // Creates a new project with an auto-incremented ID and links it to a subteam
-*/
-DECLARE @NewProjectID INT;
 
-SELECT @NewProjectID = ISNULL(MAX(Project_ID), 0) + 1
-FROM [PROJECT] WITH (UPDLOCK, HOLDLOCK);
+// SQL Insert Query
+// Creates a new project with an auto-incremented ID and links it to a subteam.
+// The MAX+1 read and both inserts run in ONE transaction, so UPDLOCK/HOLDLOCK
+// keeps the lock until COMMIT and two users can't get the same Project_ID.
+*/ 
 
-INSERT INTO [PROJECT]
-(
-    Project_ID,
-    Project_Name,
-    Project_Status,
-    P_Start_Date_Day,
-    P_Start_Date_Month,
-    P_Start_Date_Year,
-    Project_IsVisible
-)
-VALUES
-(
-    @NewProjectID,
-    @Project_Name,
-    @Project_Status,
-    @Start_Day,
-    @Start_Month,
-    @Start_Year,
-    @IsVisible
-);
+BEGIN TRY
+    BEGIN TRANSACTION;
 
-INSERT INTO [SUBTEAM_WORKS_ON_PROJECT]
-(Subteam_ID, Project_ID)
-VALUES
-(@Subteam_ID, @NewProjectID);
+    DECLARE @NewProjectID INT;
 
-SELECT 1;
+    SELECT @NewProjectID = ISNULL(MAX(Project_ID), 0) + 1
+    FROM [PROJECT] WITH (UPDLOCK, HOLDLOCK);
+
+    INSERT INTO [PROJECT]
+    (
+        Project_ID,
+        Project_Name,
+        Project_Status,
+        P_Start_Date_Day,
+        P_Start_Date_Month,
+        P_Start_Date_Year,
+        Project_IsVisible
+    )
+    VALUES
+    (
+        @NewProjectID,
+        @Project_Name,
+        @Project_Status,
+        @Start_Day,
+        @Start_Month,
+        @Start_Year,
+        @IsVisible
+    );
+
+    INSERT INTO [SUBTEAM_WORKS_ON_PROJECT]
+    (Subteam_ID, Project_ID)
+    VALUES
+    (@Subteam_ID, @NewProjectID);
+
+    COMMIT TRANSACTION;
+
+    SELECT 1;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+
+
 
 /*
 // SQL Update Query
 // Updates an existing project's details, start date, and visibility if linked to the specified subteam
 */
+
+
 IF EXISTS
 (
     SELECT 1
@@ -911,7 +925,9 @@ SELECT
     Event_Description,
     DATEFROMPARTS(Event_Date_Year, Event_Date_Month, Event_Date_Day) AS Event_Date
 FROM [EVENT]
+WHERE (@PublicOnly = 0 OR IsVisible = 1)
 ORDER BY Event_Date_Year ASC, Event_Date_Month ASC, Event_Date_Day ASC;
+
 
 /*
 // SQL Retrieval Query
@@ -940,7 +956,7 @@ ORDER BY Achievement_date DESC;
 SELECT Document_ID, Document_Filename, Document_FilePath,
        D_Upload_Date_Day, D_Upload_Date_Month, D_Upload_Date_Year
 FROM [DOCUMENT]
-WHERE Document_Type = 'Gallery'
+WHERE Document_Type = 'Gallery' AND (@PublicOnly = 0 OR IsVisible = 1)
 ORDER BY D_Upload_Date_Year DESC, D_Upload_Date_Month DESC, D_Upload_Date_Day DESC;
 
 
@@ -965,13 +981,6 @@ LEFT JOIN [SUBTEAM] S ON SADP.Subteam_ID = S.Subteam_ID
 GROUP BY DP.page_ID, DP.title, DP.topic, DP.creation_date, DP.User_ID, U.First_Name, U.Last_Name
 ORDER BY DP.creation_date DESC, DP.page_ID DESC;
 
-/*
-// SQL Retrieval Query
-// Returns all subteams ordered alphabetically for the Create New Discussion multi-select list
-*/
-SELECT Subteam_ID, Subteam_Name
-FROM [SUBTEAM]
-ORDER BY Subteam_Name ASC;
 
 /*
 // SQL Retrieval Query
@@ -1056,13 +1065,22 @@ VALUES (@SubteamID, @NextPageID);
 
 /*
 // SQL Insert Query
-// Posts a new message to a discussion page
+// Posts a new message to a discussion page.
+// post_date is DATETIME (GETDATE() keeps the time of day), and the MAX+1 id
+// is read and used inside one transaction so two senders can't get the same msg_ID.
 */
-DECLARE @NextMsgID INT = (SELECT ISNULL(MAX(msg_ID), 0) + 1 FROM [MESSAGE]);
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+DECLARE @NextMsgID INT;
+
+SELECT @NextMsgID = ISNULL(MAX(msg_ID), 0) + 1
+FROM [MESSAGE] WITH (UPDLOCK, HOLDLOCK);
 
 INSERT INTO [MESSAGE] (msg_ID, Content, post_date, User_ID, Page_ID)
 VALUES (@NextMsgID, @Content, GETDATE(), @UserID, @PageID);
 
+COMMIT TRANSACTION;
 /*
 // SQL Update Query
 // Updates an existing discussion page's title and topic
@@ -1094,3 +1112,100 @@ DELETE FROM [DISCUSSION_PAGE]                     WHERE page_ID = @PageID;
 */
 DELETE FROM [MESSAGE]
 WHERE msg_ID = @MsgID;
+
+/*
+// SQL Retrieval Query
+// Tasks dashboard (Tasks page, Subteam Lead / Admin only)
+// One row per subteam with done vs left counts and overdue tasks.
+// @IsAdmin = 1 shows every subteam; otherwise only the subteams @MemberID leads.
+*/
+-- Overdue = not Completed and the due date is before today
+SELECT
+    S.Subteam_ID,
+    S.Subteam_Name,
+    COUNT(T.Task_ID) AS Total_Tasks,
+    SUM(CASE WHEN T.Task_Status = 'Completed'   THEN 1 ELSE 0 END) AS Completed_Tasks,
+    SUM(CASE WHEN T.Task_Status = 'In Progress' THEN 1 ELSE 0 END) AS InProgress_Tasks,
+    SUM(CASE WHEN T.Task_ID IS NOT NULL
+              AND ISNULL(T.Task_Status, 'Pending') NOT IN ('Completed', 'In Progress')
+             THEN 1 ELSE 0 END) AS Pending_Tasks,
+    SUM(CASE WHEN ISNULL(T.Task_Status, '') <> 'Completed'
+              AND TRY_CONVERT(DATE, CONCAT(T.T_Due_Date_Year,
+                      RIGHT('0' + CAST(T.T_Due_Date_Month AS VARCHAR(2)), 2),
+                      RIGHT('0' + CAST(T.T_Due_Date_Day   AS VARCHAR(2)), 2)), 112)
+                  < CAST(GETDATE() AS DATE)
+             THEN 1 ELSE 0 END) AS Overdue_Tasks
+FROM [SUBTEAM] S
+LEFT JOIN [TASK] T ON T.Subteam_ID = S.Subteam_ID
+WHERE @IsAdmin = 1
+   OR S.Subteam_ID IN (SELECT LS.Subteam_ID
+                       FROM [LEADS_SUBTEAM] LS
+                       WHERE LS.Member_ID = @MemberID)
+GROUP BY S.Subteam_ID, S.Subteam_Name
+ORDER BY S.Subteam_Name;
+
+-- ****Sponsors Page****
+
+SELECT S.Sponsor_Name, S.Sponsor_Type, S.Sponsor_Description, C.Contract_Details
+FROM [SPONSOR] S
+LEFT JOIN [SPONSOR_CONTRIBUTION] C ON C.Sponsor_ID = S.Sponsor_ID
+ORDER BY S.Sponsor_Name;
+
+
+
+-- ****Submission Feedback Page****
+SELECT D.Document_ID, D.Document_Filename, T.Task_Title, F.Comment, F.Rating
+FROM [LEADS_SUBTEAM] L
+JOIN [TASK] T ON T.Subteam_ID = L.Subteam_ID
+JOIN [TASK_DOCUMENT] TD ON TD.Task_ID = T.Task_ID
+JOIN [DOCUMENT] D ON D.Document_ID = TD.Document_ID
+LEFT JOIN [FEEDBACK] F ON F.Document_ID = D.Document_ID
+WHERE L.Member_ID = @LeadID
+ORDER BY D.Document_ID DESC;
+
+INSERT INTO [FEEDBACK] (Feedback_ID, Comment, Rating, feedback_date, UserID, Document_ID)
+SELECT (SELECT ISNULL(MAX(Feedback_ID), 0) + 1 FROM [FEEDBACK]),
+       @Comment, @Rating, GETDATE(), @LeadID, @DocumentID
+WHERE EXISTS (SELECT 1 FROM [TASK_DOCUMENT] TD
+    JOIN [TASK] T ON T.Task_ID = TD.Task_ID
+    JOIN [LEADS_SUBTEAM] L ON L.Subteam_ID = T.Subteam_ID
+    WHERE TD.Document_ID = @DocumentID AND L.Member_ID = @LeadID);
+
+-- ****Manage Users Page****
+SELECT U.UserID, U.Username, U.First_Name, U.Last_Name, U.Email, U.IsActive,
+       CASE WHEN A.UserID IS NOT NULL THEN 'Admin' ELSE 'Member' END AS UserType
+FROM [User] U LEFT JOIN [Admin] A ON A.UserID = U.UserID
+ORDER BY U.UserID;
+
+INSERT INTO [User] (UserID, Username, First_Name, Last_Name, Password_, IsActive, Email)
+VALUES (@NewID, @Username, @FirstName, @LastName, @Password, 1, @Email);
+INSERT INTO [Admin] (UserID, Appointment_Date) VALUES (@NewID, GETDATE());
+INSERT INTO [MEMBER] (UserID, Team_join_date) VALUES (@NewID, GETDATE());
+UPDATE [User] SET IsActive = @IsActive WHERE UserID = @UserID;
+
+-- ****Manage Milestones Page****
+SELECT mileStone_ID, title, status_, target_date, DESCRIPTION_
+FROM [MILESTONE] ORDER BY target_date;
+
+INSERT INTO [MILESTONE] (mileStone_ID, title, status_, target_date, DESCRIPTION_, Admin_ID)
+VALUES (@NewID, @Title, @Status, @Date, @Description, @AdminID);
+INSERT INTO [TIMELINE_MILESTONE] (timeLine_ID, mileStone_ID) VALUES (@TimelineID, @NewID);
+INSERT INTO [MILESTONE_PROJECT] (mileStone_ID, Project_ID) VALUES (@NewID, @ProjectID);
+
+UPDATE [MILESTONE]
+SET title = @Title, status_ = @Status, target_date = @Date, DESCRIPTION_ = @Description
+WHERE mileStone_ID = @ID;
+
+DELETE FROM [TIMELINE_MILESTONE] WHERE mileStone_ID = @ID;
+DELETE FROM [MILESTONE_PROJECT] WHERE mileStone_ID = @ID;
+DELETE FROM [MILESTONE] WHERE mileStone_ID = @ID;
+
+-- ****Manage Visibility Page****
+SELECT 'Photo' AS ItemType, Document_ID AS ItemID, Document_Filename AS ItemName, IsVisible
+FROM [DOCUMENT] WHERE Document_Type = 'Gallery'
+UNION ALL SELECT 'Event', Event_ID, Event_Title, IsVisible FROM [EVENT]
+UNION ALL SELECT 'Achievement', Achievement_ID, Title, IsVisible FROM [ACHIEVEMENT];
+
+UPDATE [DOCUMENT] SET IsVisible = @Visible WHERE Document_ID = @ID AND Document_Type = 'Gallery';
+UPDATE [EVENT] SET IsVisible = @Visible WHERE Event_ID = @ID;
+UPDATE [ACHIEVEMENT] SET IsVisible = @Visible WHERE Achievement_ID = @ID;
