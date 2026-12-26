@@ -11,7 +11,7 @@ namespace CompetitionTeamManager.Models
         public DB_class()
         {
             string connectionString =
-                "Data Source=.; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
+                "Data Source=(localdb)\\MSSQLLocalDB; Initial Catalog=competition_team_manager; Integrated Security=True; TrustServerCertificate=True;";
 
             _conn = new SqlConnection(connectionString);
         }
