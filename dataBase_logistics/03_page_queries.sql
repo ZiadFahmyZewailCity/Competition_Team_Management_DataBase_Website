@@ -10,9 +10,9 @@ GO
 
 /*
 // SQL Retrieval Query
-// Verifies active user credentials and determines the user's role (Admin, Subteam Lead, or Member)
+// Gets the active user, their saved password hash and role (the password is checked in C#)
 */
-SELECT U.UserID, U.Username, U.First_Name, U.Last_Name,
+SELECT U.UserID, U.Username, U.First_Name, U.Last_Name, U.Password_,
     CASE
         WHEN A.UserID IS NOT NULL THEN 'Admin'
         WHEN EXISTS (SELECT 1 FROM [LEADS_SUBTEAM] L WHERE L.Member_ID = U.UserID) THEN 'Subteam Lead'
@@ -22,7 +22,7 @@ SELECT U.UserID, U.Username, U.First_Name, U.Last_Name,
 FROM [User] U
 LEFT JOIN [Admin]  A ON U.UserID = A.UserID
 LEFT JOIN [MEMBER] M ON U.UserID = M.UserID
-WHERE U.Username = @Username AND U.Password_ = @Password AND U.IsActive = 1;
+WHERE U.Username = @Username AND U.IsActive = 1;
 
 
 // ****Welcome & Contact Us Pages****

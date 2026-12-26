@@ -3,6 +3,7 @@ using System.Data;
 using Microsoft.Data.SqlClient;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.AspNetCore.Identity;
 namespace CompetitionTeamManager.Models
 {
     public class DB_class
@@ -2089,7 +2090,7 @@ namespace CompetitionTeamManager.Models
         {
             DataTable dt = new DataTable();
             string query = @"
-                SELECT U.UserID, U.Username, U.First_Name, U.Last_Name,
+                SELECT U.UserID, U.Username, U.First_Name, U.Last_Name, U.Password_,
                     CASE
                         WHEN A.UserID IS NOT NULL THEN 'Admin'
                         WHEN EXISTS (SELECT 1 FROM [LEADS_SUBTEAM] L WHERE L.Member_ID = U.UserID) THEN 'Subteam Lead'
@@ -2099,19 +2100,35 @@ namespace CompetitionTeamManager.Models
                 FROM [User] U
                 LEFT JOIN [Admin]  A ON U.UserID = A.UserID
                 LEFT JOIN [MEMBER] M ON U.UserID = M.UserID
-                WHERE U.Username = @Username AND U.Password_ = @Password AND U.IsActive = 1";
+                               WHERE U.Username = @Username AND U.IsActive = 1";
             try
             {
                 _conn.Open();
                 using SqlCommand cmd = new SqlCommand(query, _conn);
                 cmd.Parameters.AddWithValue("@Username", username);
-                cmd.Parameters.AddWithValue("@Password", password);
+             
                 using SqlDataReader reader = cmd.ExecuteReader();
                 dt.Load(reader);
             }
             catch (SqlException ex) { Console.WriteLine("Database Error: " + ex.Message); }
             finally { _conn.Close(); }
+
+            // the hash can't be compared in SQL, so we check it here
+            if (dt.Rows.Count > 0 && !PasswordMatches(username, dt.Rows[0]["Password_"].ToString()!, password))
+                dt.Clear();
+
             return dt;
+        }
+
+        // checks a typed password against the saved hash
+        private static bool PasswordMatches(string username, string savedHash, string password)
+        {
+            try
+            {
+                var result = new PasswordHasher<string>().VerifyHashedPassword(username, savedHash, password);
+                return result != PasswordVerificationResult.Failed;
+            }
+            catch (FormatException) { return false; } // saved value is not a hash
         }
 
 
@@ -2412,7 +2429,7 @@ namespace CompetitionTeamManager.Models
                 cmd.Parameters.AddWithValue("@Username", username);
                 cmd.Parameters.AddWithValue("@FirstName", firstName);
                 cmd.Parameters.AddWithValue("@LastName", lastName);
-                cmd.Parameters.AddWithValue("@Password", password);
+                cmd.Parameters.AddWithValue("@Password", new PasswordHasher<string>().HashPassword(username, password));
                 cmd.Parameters.AddWithValue("@Email", email);
                 cmd.Parameters.AddWithValue("@IsAdmin", isAdmin);
                 cmd.ExecuteNonQuery();
