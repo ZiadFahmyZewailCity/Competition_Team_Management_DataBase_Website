@@ -250,7 +250,7 @@
   <!-- Main JS File -->
   <script src="~/assets/js/main.js"></script>
   <script>
-    document.querySelectorAll("main table:not(.eurus-schedule-table)").forEach(function (table) {      var wrap = document.createElement("div");
+    document.querySelectorAll("main table:not(.eurus-schedule-table)").forEach(function (table) { var wrap = document.createElement("div");
       wrap.className = "scroll-table-wrap";
       table.parentNode.insertBefore(wrap, table);
       wrap.appendChild(table);
