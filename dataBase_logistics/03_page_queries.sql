@@ -111,6 +111,7 @@ SELECT
         JOIN [User] U
             ON U.UserID = L.Member_ID
         WHERE L.Subteam_ID = S.Subteam_ID
+          AND U.IsActive = 1
     ) AS LeadNames
 FROM [SUBTEAM] S
 ORDER BY S.Subteam_Name;
@@ -332,7 +333,7 @@ SELECT
     U.Email
 FROM [SUBTEAM] S
 LEFT JOIN [LEADS_SUBTEAM] L ON S.Subteam_ID = L.Subteam_ID
-LEFT JOIN [User] U          ON L.Member_ID  = U.UserID
+LEFT JOIN [User] U          ON L.Member_ID  = U.UserID AND U.IsActive = 1
 ORDER BY S.Subteam_Name ASC;
 
 /*
@@ -350,29 +351,37 @@ FROM [LEADS_SUBTEAM] L
 JOIN [User] U          ON L.Member_ID = U.UserID
 LEFT JOIN [MEMBER] M   ON U.UserID    = M.UserID
 WHERE L.Subteam_ID = @SubteamID
+  AND U.IsActive = 1
 ORDER BY U.First_Name ASC, U.Last_Name ASC;
 
 /*
-// SQL Insert Query
-// Assigns an existing member as a lead of a subteam if not already assigned
+// SQL Insert/Update Query
+// Assigns or replaces a subteam's lead (ensuring active member and BELONGS_TO membership) atomically
 */
-IF EXISTS (SELECT 1 FROM [MEMBER] WHERE UserID = @MemberID)
+BEGIN TRANSACTION;
+
+SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM [MEMBER] M
+           JOIN [User] U ON U.UserID = M.UserID
+           WHERE M.UserID = @MemberID AND U.IsActive = 1)
    AND EXISTS (SELECT 1 FROM [SUBTEAM] WHERE Subteam_ID = @SubteamID)
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM [LEADS_SUBTEAM]
-        WHERE Subteam_ID = @SubteamID AND Member_ID = @MemberID
-    )
-    BEGIN
-        INSERT INTO [LEADS_SUBTEAM] (Subteam_ID, Member_ID)
+    IF NOT EXISTS (SELECT 1 FROM [BELONGS_TO]
+                   WHERE Subteam_ID = @SubteamID AND Member_ID = @MemberID)
+        INSERT INTO [BELONGS_TO] (Subteam_ID, Member_ID)
         VALUES (@SubteamID, @MemberID);
-    END
+
+    DELETE FROM [LEADS_SUBTEAM] WHERE Subteam_ID = @SubteamID;
+
+    INSERT INTO [LEADS_SUBTEAM] (Subteam_ID, Member_ID)
+    VALUES (@SubteamID, @MemberID);
+
     SELECT 1;
 END
 ELSE
-BEGIN
     SELECT 0;
-END;
+
+COMMIT TRANSACTION;
 
 /*
 // SQL Delete Query
@@ -734,15 +743,18 @@ SELECT
     D.D_Upload_Date_Day,
     D.D_Upload_Date_Month,
     D.D_Upload_Date_Year,
+    ISNULL(UP.First_Name + ' ' + UP.Last_Name, '') AS UploaderName,
     F.Feedback_ID,
     F.Comment,
     F.Rating,
     ISNULL(U.First_Name + ' ' + U.Last_Name, '') AS ReviewedBy
 FROM [TASK_DOCUMENT] TD
 JOIN [DOCUMENT] D ON TD.Document_ID = D.Document_ID
+LEFT JOIN [User] UP    ON D.User_ID     = UP.UserID
 LEFT JOIN [FEEDBACK] F ON D.Document_ID = F.Document_ID
 LEFT JOIN [User] U     ON F.UserID      = U.UserID
 WHERE TD.Task_ID = @TaskID
+  AND D.Document_Type = 'Submission'
 ORDER BY D.Document_ID DESC;
 
 /*
@@ -765,36 +777,45 @@ ORDER BY AR.Request_ID DESC;
 
 /*
 // SQL Insert Query
-// Creates a new task and optionally assigns a member to it
+// Creates a new task (optionally linked to a timeline) and assigns members to it atomically
 */
-DECLARE @NextTaskID INT = (SELECT ISNULL(MAX(Task_ID), 0) + 1 FROM [TASK]);
+BEGIN TRANSACTION;
+
+DECLARE @NextTaskID INT;
+SELECT @NextTaskID = ISNULL(MAX(Task_ID), 0) + 1
+FROM [TASK] WITH (UPDLOCK, HOLDLOCK);
 
 INSERT INTO [TASK] (
     Task_ID, Task_Title, Task_Description, Task_Deliverables,
     Task_Status, Task_Priority,
     T_Start_Date_Day, T_Start_Date_Month, T_Start_Date_Year,
     T_Due_Date_Day, T_Due_Date_Month, T_Due_Date_Year,
-    Project_ID, Subteam_ID, Lead_Member_ID
+    Project_ID, Subteam_ID, Lead_Member_ID, Timeline_ID
 )
 VALUES (
     @NextTaskID, @Title, @Description, @Deliverables,
     'Pending', @Priority,
     DAY(GETDATE()), MONTH(GETDATE()), YEAR(GETDATE()),
     @DueDay, @DueMonth, @DueYear,
-    @ProjectID, @SubteamID, @LeadMemberID
+    @ProjectID, @SubteamID, @LeadMemberID, @TimelineID
 );
 
-IF @AssignedMemberID > 0
-BEGIN
-    INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
-    VALUES (@AssignedMemberID, @NextTaskID);
-END;
+SELECT @NextTaskID;
+
+IF NOT EXISTS (SELECT 1 FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID AND Member_ID = @MemberID)
+    INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID) VALUES (@MemberID, @TaskID);
+
+COMMIT TRANSACTION;
 
 /*
 // SQL Insert Query
-// Inserts a submitted document and links it to a specific task
+// Inserts a submitted document and links it to a specific task atomically
 */
-DECLARE @NextDocID INT = (SELECT ISNULL(MAX(Document_ID), 0) + 1 FROM [DOCUMENT]);
+BEGIN TRANSACTION;
+
+DECLARE @NextDocID INT;
+SELECT @NextDocID = ISNULL(MAX(Document_ID), 0) + 1
+FROM [DOCUMENT] WITH (UPDLOCK, HOLDLOCK);
 
 INSERT INTO [DOCUMENT] (
     Document_ID, Document_Filename, Document_FilePath, Document_Type,
@@ -807,6 +828,8 @@ VALUES (
 
 INSERT INTO [TASK_DOCUMENT] (Task_ID, Document_ID)
 VALUES (@TaskID, @NextDocID);
+
+COMMIT TRANSACTION;
 
 /*
 // SQL Insert Query
@@ -825,21 +848,30 @@ COMMIT TRANSACTION;
 
 /*
 // SQL Insert Query
-// Creates a new discussion page for a task and associates it with the task's subteam
+// Creates a new discussion page for a task and associates it with the task's subteam atomically
 */
-DECLARE @NextPageID INT = (SELECT ISNULL(MAX(page_ID), 0) + 1 FROM [DISCUSSION_PAGE]);
+BEGIN TRANSACTION;
+
 DECLARE @SubteamID INT = (SELECT Subteam_ID FROM [TASK] WHERE Task_ID = @TaskID);
+IF @SubteamID IS NULL
+BEGIN
+    SELECT 0;
+    RETURN;
+END;
+
+DECLARE @NextPageID INT;
+SELECT @NextPageID = ISNULL(MAX(page_ID), 0) + 1
+FROM [DISCUSSION_PAGE] WITH (UPDLOCK, HOLDLOCK);
 
 INSERT INTO [DISCUSSION_PAGE] (page_ID, title, topic, creation_date, User_ID)
 VALUES (@NextPageID, @Title, @Topic, GETDATE(), @UserID);
 
-IF @SubteamID IS NOT NULL
-BEGIN
-    INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
-    VALUES (@SubteamID, @NextPageID);
-END;
+INSERT INTO [SUBTEAM_ASSOCIATED_TO_DISCUSSION_PAGE] (Subteam_ID, page_ID)
+VALUES (@SubteamID, @NextPageID);
 
 SELECT @NextPageID;
+
+COMMIT TRANSACTION;
 
 /*
 // SQL Update Query
@@ -851,8 +883,10 @@ WHERE Task_ID = @TaskID;
 
 /*
 // SQL Update Query
-// Updates a task's details, priority, status, due date, and assigned member
+// Updates a task's details, priority, status, due date, timeline link, and assigned members atomically
 */
+BEGIN TRANSACTION;
+
 UPDATE [TASK]
 SET Task_Title        = @Title,
     Task_Description  = @Description,
@@ -861,24 +895,50 @@ SET Task_Title        = @Title,
     Task_Status       = @Status,
     T_Due_Date_Day    = @DueDay,
     T_Due_Date_Month  = @DueMonth,
-    T_Due_Date_Year   = @DueYear
+    T_Due_Date_Year   = @DueYear,
+    Timeline_ID       = COALESCE(@TimelineID, Timeline_ID)
 WHERE Task_ID = @TaskID;
 
-IF @AssignedMemberID > 0
-BEGIN
-    DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
-    INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID)
-    VALUES (@AssignedMemberID, @TaskID);
-END;
+DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
+
+IF NOT EXISTS (SELECT 1 FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID AND Member_ID = @MemberID)
+    INSERT INTO [MEMBER_WORKS_ON_TASK] (Member_ID, Task_ID) VALUES (@MemberID, @TaskID);
+
+COMMIT TRANSACTION;
 
 /*
 // SQL Delete Query
-// Unlinks member assignments, documents, and assistance requests, then deletes the task
+// Unlinks member assignments, documents, and assistance requests, deletes the task,
+// and cleans up orphaned feedback/documents atomically
 */
+BEGIN TRANSACTION;
+
+-- Save document IDs linked to this task before removing the link rows
+DECLARE @OrphanDocs TABLE (Document_ID INT);
+INSERT INTO @OrphanDocs (Document_ID)
+SELECT Document_ID FROM [TASK_DOCUMENT] WHERE Task_ID = @TaskID;
+
 DELETE FROM [MEMBER_WORKS_ON_TASK] WHERE Task_ID = @TaskID;
 DELETE FROM [TASK_DOCUMENT]        WHERE Task_ID = @TaskID;
 DELETE FROM [ASSISTANCE_REQUEST]   WHERE Task_ID = @TaskID;
 DELETE FROM [TASK]                 WHERE Task_ID = @TaskID;
+
+-- Delete feedback and documents that are no longer linked to any task or project
+DELETE FROM [FEEDBACK]
+WHERE Document_ID IN (
+    SELECT Document_ID FROM @OrphanDocs
+    WHERE Document_ID NOT IN (SELECT Document_ID FROM [TASK_DOCUMENT])
+      AND Document_ID NOT IN (SELECT Document_ID FROM [ATTACHED_TO])
+);
+
+DELETE FROM [DOCUMENT]
+WHERE Document_ID IN (
+    SELECT Document_ID FROM @OrphanDocs
+    WHERE Document_ID NOT IN (SELECT Document_ID FROM [TASK_DOCUMENT])
+      AND Document_ID NOT IN (SELECT Document_ID FROM [ATTACHED_TO])
+);
+
+COMMIT TRANSACTION;
 
 
 // ****Timeline & Timelines Pages****
@@ -1055,7 +1115,7 @@ SELECT
     Event_ID,
     Event_Title,
     Event_Description,
-    DATEFROMPARTS(Event_Date_Year, Event_Date_Month, Event_Date_Day) AS Event_Date
+    TRY_CONVERT(DATE, CONCAT(Event_Date_Year, '-', Event_Date_Month, '-', Event_Date_Day)) AS Event_Date
 FROM [EVENT]
 WHERE (@PublicOnly = 0 OR IsVisible = 1)
 ORDER BY Event_Date_Year ASC, Event_Date_Month ASC, Event_Date_Day ASC;
@@ -1300,9 +1360,11 @@ WHERE L.Member_ID = @LeadID
 ORDER BY D.Document_ID DESC;
 
 INSERT INTO [FEEDBACK] (Feedback_ID, Comment, Rating, feedback_date, UserID, Document_ID)
-SELECT (SELECT ISNULL(MAX(Feedback_ID), 0) + 1 FROM [FEEDBACK]),
+SELECT (SELECT ISNULL(MAX(Feedback_ID), 0) + 1 FROM [FEEDBACK] WITH (UPDLOCK, HOLDLOCK)),
        @Comment, @Rating, GETDATE(), @LeadID, @DocumentID
-WHERE EXISTS (SELECT 1 FROM [TASK_DOCUMENT] TD
+WHERE EXISTS (
+    SELECT 1
+    FROM [TASK_DOCUMENT] TD
     JOIN [TASK] T ON T.Task_ID = TD.Task_ID
     JOIN [LEADS_SUBTEAM] L ON L.Subteam_ID = T.Subteam_ID
     WHERE TD.Document_ID = @DocumentID AND L.Member_ID = @LeadID);
@@ -1313,28 +1375,50 @@ SELECT U.UserID, U.Username, U.First_Name, U.Last_Name, U.Email, U.IsActive,
 FROM [User] U LEFT JOIN [Admin] A ON A.UserID = U.UserID
 ORDER BY U.UserID;
 
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+DECLARE @NewID INT = (SELECT ISNULL(MAX(UserID), 0) + 1 FROM [User] WITH (UPDLOCK, HOLDLOCK));
+
 INSERT INTO [User] (UserID, Username, First_Name, Last_Name, Password_, IsActive, Email)
 VALUES (@NewID, @Username, @FirstName, @LastName, @Password, 1, @Email);
-INSERT INTO [Admin] (UserID, Appointment_Date) VALUES (@NewID, GETDATE());
-INSERT INTO [MEMBER] (UserID, Team_join_date) VALUES (@NewID, GETDATE());
+
+IF @IsAdmin = 1
+    INSERT INTO [Admin] (UserID, Appointment_Date) VALUES (@NewID, GETDATE());
+ELSE
+    INSERT INTO [MEMBER] (UserID, Team_join_date) VALUES (@NewID, GETDATE());
+
+COMMIT TRANSACTION;
+
 UPDATE [User] SET IsActive = @IsActive WHERE UserID = @UserID;
 
 -- ****Manage Milestones Page****
 SELECT mileStone_ID, title, status_, target_date, DESCRIPTION_
 FROM [MILESTONE] ORDER BY target_date;
 
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+DECLARE @NewMilestoneID INT = (SELECT ISNULL(MAX(mileStone_ID), 0) + 1 FROM [MILESTONE] WITH (UPDLOCK, HOLDLOCK));
+
 INSERT INTO [MILESTONE] (mileStone_ID, title, status_, target_date, DESCRIPTION_, Admin_ID)
-VALUES (@NewID, @Title, @Status, @Date, @Description, @AdminID);
-INSERT INTO [TIMELINE_MILESTONE] (timeLine_ID, mileStone_ID) VALUES (@TimelineID, @NewID);
-INSERT INTO [MILESTONE_PROJECT] (mileStone_ID, Project_ID) VALUES (@NewID, @ProjectID);
+VALUES (@NewMilestoneID, @Title, @Status, @Date, @Description, @AdminID);
+
+IF @TimelineID > 0
+    INSERT INTO [TIMELINE_MILESTONE] (timeLine_ID, mileStone_ID) VALUES (@TimelineID, @NewMilestoneID);
+IF @ProjectID > 0
+    INSERT INTO [MILESTONE_PROJECT] (mileStone_ID, Project_ID) VALUES (@NewMilestoneID, @ProjectID);
+
+COMMIT TRANSACTION;
 
 UPDATE [MILESTONE]
 SET title = @Title, status_ = @Status, target_date = @Date, DESCRIPTION_ = @Description
 WHERE mileStone_ID = @ID;
 
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
 DELETE FROM [TIMELINE_MILESTONE] WHERE mileStone_ID = @ID;
 DELETE FROM [MILESTONE_PROJECT] WHERE mileStone_ID = @ID;
 DELETE FROM [MILESTONE] WHERE mileStone_ID = @ID;
+COMMIT TRANSACTION;
 
 -- ****Manage Visibility Page****
 SELECT 'Photo' AS ItemType, Document_ID AS ItemID, Document_Filename AS ItemName, IsVisible
@@ -1342,6 +1426,6 @@ FROM [DOCUMENT] WHERE Document_Type = 'Gallery'
 UNION ALL SELECT 'Event', Event_ID, Event_Title, IsVisible FROM [EVENT]
 UNION ALL SELECT 'Achievement', Achievement_ID, Title, IsVisible FROM [ACHIEVEMENT];
 
-UPDATE [DOCUMENT] SET IsVisible = @Visible WHERE Document_ID = @ID AND Document_Type = 'Gallery';
-UPDATE [EVENT] SET IsVisible = @Visible WHERE Event_ID = @ID;
-UPDATE [ACHIEVEMENT] SET IsVisible = @Visible WHERE Achievement_ID = @ID;
+IF @Type = 'Photo' UPDATE [DOCUMENT] SET IsVisible = @Visible WHERE Document_ID = @ID AND Document_Type = 'Gallery';
+IF @Type = 'Event' UPDATE [EVENT] SET IsVisible = @Visible WHERE Event_ID = @ID;
+IF @Type = 'Achievement' UPDATE [ACHIEVEMENT] SET IsVisible = @Visible WHERE Achievement_ID = @ID;
